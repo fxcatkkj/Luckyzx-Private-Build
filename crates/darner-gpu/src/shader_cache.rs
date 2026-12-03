@@ -253,10 +253,7 @@ pub(crate) fn translation() -> [u8; 32] {
 /// can do decides the form of some programs.
 pub fn precompile(container: &[u8]) -> Result<bool, String> {
     let _ = crate::host::host();
-    let misses = MISSES.load(Ordering::Relaxed);
-    host_shader(container)?;
-    // (Counts other threads' misses too: the caller only adds them up.)
-    Ok(MISSES.load(Ordering::Relaxed) == misses)
+    shader_variant_as(container, None, false).map(|(_, hit)| hit)
 }
 
 /// Translations the pipeline workers run at once, when
@@ -337,11 +334,11 @@ pub(crate) fn linked_shader(container: &[u8], link: MeshLink<'_>) -> Result<Host
 /// apart from its plain one.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn host_shader_masked(container: &[u8]) -> Result<HostShader, String> {
-    shader_variant_as(container, None, true)
+    shader_variant_as(container, None, true).map(|(shader, _)| shader)
 }
 
 fn shader_variant(container: &[u8], link: Option<MeshLink<'_>>) -> Result<HostShader, String> {
-    shader_variant_as(container, link, false)
+    shader_variant_as(container, link, false).map(|(shader, _)| shader)
 }
 
 fn variant_masked(link: Option<&MeshLink<'_>>, masked: bool) -> bool {
@@ -380,7 +377,7 @@ fn variant_key(
     key
 }
 
-fn shader_variant_as(container: &[u8], link: Option<MeshLink<'_>>, masked: bool) -> Result<HostShader, String> {
+fn shader_variant_as(container: &[u8], link: Option<MeshLink<'_>>, masked: bool) -> Result<(HostShader, bool), String> {
     let masked = variant_masked(link.as_ref(), masked);
     use darner_shader::emit;
     // (The container's name as run logs give it, for the settings that name programs.)
@@ -410,14 +407,14 @@ fn shader_variant_as(container: &[u8], link: Option<MeshLink<'_>>, masked: bool)
         .map_err(|e| e.to_string())
     };
     let key = variant_key(build(), link.as_ref(), masked);
-    let shader = match CACHE.get() {
+    let (shader, hit) = match CACHE.get() {
         Some(cache) => cached(cache, &key, container, translate),
-        None => translate(container),
+        None => translate(container).map(|shader| (shader, false)),
     }?;
     // Its static samplers into the list every process makes them from.
     #[cfg(windows)]
     crate::pipeline::samplers::know(&shader.static_samplers);
-    Ok(shader)
+    Ok((shader, hit))
 }
 
 /// The cache entry's converter: the build and the container in, the
@@ -436,7 +433,7 @@ impl<F: Fn(&[u8]) -> Result<HostShader, String> + Send + Sync> Converter for Tra
         1
     }
     fn convert(&self, input: &[u8]) -> anyhow::Result<Vec<u8>> {
-        let shader = (self.translate)(&input[32..]).map_err(anyhow::Error::msg)?;
+        let shader = (self.translate)(input).map_err(anyhow::Error::msg)?;
         let encoded = encode(&shader);
         *self.produced.lock().unwrap_or_else(|e| e.into_inner()) = Some(shader);
         Ok(encoded)
@@ -448,15 +445,14 @@ fn cached(
     build: &[u8; 32],
     container: &[u8],
     translate: impl Fn(&[u8]) -> Result<HostShader, String> + Send + Sync,
-) -> Result<HostShader, String> {
-    let input = [&build[..], container].concat();
+) -> Result<(HostShader, bool), String> {
     let mut converter = Translate {
         translate,
         produced: Mutex::new(None),
     };
-    let key = CacheKey::new(&converter, &input);
+    let key = CacheKey::from_parts(&converter, &[build, container]);
     let path = cache.path_for(&key);
-    if let Some(shader) = std::fs::read(&path).ok().and_then(|bytes| decode(&bytes)) {
+    if let Some(shader) = std::fs::read(&path).ok().and_then(decode_owned) {
         if !darner_shader::emit::sampled_marks_on() && shader.root_uavs.contains(&darner_shader::emit::SLOT_SAMPLED) {
             tracing::debug!(
                 entry = %entry_name(&path),
@@ -467,18 +463,18 @@ fn cached(
             HITS.fetch_add(1, Ordering::Relaxed);
             Cache::mark_used(&path);
             tracing::debug!(entry = %entry_name(&path), "shader from the cache");
-            return Ok(shader);
+            return Ok((shader, true));
         }
     }
 
-    let published = cache.convert_and_store(&key, &converter, &input);
+    let published = cache.convert_and_store(&key, &converter, container);
     if let Some(shader) = converter.produced.get_mut().unwrap_or_else(|e| e.into_inner()).take() {
         MISSES.fetch_add(1, Ordering::Relaxed);
         match published {
             Ok(()) => tracing::debug!(entry = %entry_name(&path), "shader translated and cached"),
             Err(error) => tracing::debug!(entry = %entry_name(&path), %error, "shader translated, cache write failed"),
         }
-        return Ok(shader);
+        return Ok((shader, false));
     }
     Err(format!("{:#}", published.expect_err("successful conversion retains its shader")))
 }
@@ -622,7 +618,12 @@ fn encode(s: &HostShader) -> Vec<u8> {
     out
 }
 
+#[cfg(test)]
 fn decode(bytes: &[u8]) -> Option<HostShader> {
+    decode_owned(bytes.to_vec())
+}
+
+fn decode_owned(mut bytes: Vec<u8>) -> Option<HostShader> {
     struct Reader<'a>(&'a [u8]);
     impl<'a> Reader<'a> {
         fn take(&mut self, n: usize) -> Option<&'a [u8]> {
@@ -644,12 +645,14 @@ fn decode(bytes: &[u8]) -> Option<HostShader> {
             Some(self.take(n)?.to_vec())
         }
     }
-    let mut r = Reader(bytes);
+    let mut r = Reader(&bytes);
     if r.take(4)? != MAGIC {
         return None;
     }
     let stage = *STAGES.get(r.word()? as usize)?;
-    let dxil = r.list()?;
+    let dxil_len = r.word()? as usize;
+    let dxil_start = bytes.len() - r.0.len();
+    r.take(dxil_len)?;
     let n = r.count(16)?;
     let mut user_data = Vec::with_capacity(n.min(256));
     for _ in 0..n {
@@ -711,7 +714,18 @@ fn decode(bytes: &[u8]) -> Option<HostShader> {
             ray_queries.why = Some(String::from_utf8(why).ok()?);
         }
     }
-    r.0.is_empty().then_some(HostShader {
+    if !r.0.is_empty() { return None; }
+    // Reuse the file buffer when bytecode dominates. For metadata-heavy
+    // entries, keep only the exact bytecode payload alive with the shader.
+    let dxil_end = dxil_start + dxil_len;
+    let dxil = if bytes.capacity().saturating_sub(dxil_len) <= dxil_len / 8 {
+        bytes.copy_within(dxil_start..dxil_end, 0);
+        bytes.truncate(dxil_len);
+        bytes
+    } else {
+        bytes[dxil_start..dxil_end].to_vec()
+    };
+    Some(HostShader {
         stage,
         dxil,
         user_data,
@@ -780,6 +794,17 @@ mod tests {
     }
 
     #[test]
+    fn bytecode_heavy_entries_reuse_the_file_allocation() {
+        let mut expected = shader();
+        expected.dxil = vec![42; 128 * 1024];
+        let bytes = encode(&expected);
+        let allocation = bytes.as_ptr();
+        let decoded = decode_owned(bytes).unwrap();
+        assert_eq!(decoded.dxil.as_ptr(), allocation);
+        assert_eq!(decoded, expected);
+    }
+
+    #[test]
     fn unset_and_empty_settings_do_not_reuse_a_cached_translation() {
         let dir = tempfile::tempdir().unwrap();
         let cache = Cache::open(dir.path()).unwrap();
@@ -795,7 +820,7 @@ mod tests {
                 value.dxil.push(match setting { None => 0, Some("") => 1, _ => 2 });
                 Ok(value)
             }).unwrap();
-            outputs.push(*result.dxil.last().unwrap());
+            outputs.push(*result.0.dxil.last().unwrap());
         }
         assert_eq!(outputs, [1, 0, 2, 0, 1]);
         assert_eq!(runs.load(Ordering::Relaxed), 3);
@@ -862,21 +887,21 @@ mod tests {
             runs.fetch_add(1, Ordering::Relaxed);
             Ok(shader())
         };
-        assert_eq!(cached(&cache, &build, container, translate), Ok(shader()));
-        assert_eq!(cached(&cache, &build, container, translate), Ok(shader()));
+        assert_eq!(cached(&cache, &build, container, translate), Ok((shader(), false)));
+        assert_eq!(cached(&cache, &build, container, translate), Ok((shader(), true)));
         assert_eq!(runs.load(Ordering::Relaxed), 1, "the second came from disk");
 
         // Another build translates again.
-        assert_eq!(cached(&cache, &[8; 32], container, translate), Ok(shader()));
+        assert_eq!(cached(&cache, &[8; 32], container, translate), Ok((shader(), false)));
         assert_eq!(runs.load(Ordering::Relaxed), 2);
 
         // A damaged entry is a miss, translated and stored again.
         for e in walk(dir.path()) {
             std::fs::write(e, b"VSH1 broken").unwrap();
         }
-        assert_eq!(cached(&cache, &build, container, translate), Ok(shader()));
+        assert_eq!(cached(&cache, &build, container, translate), Ok((shader(), false)));
         assert_eq!(runs.load(Ordering::Relaxed), 3);
-        assert_eq!(cached(&cache, &build, container, translate), Ok(shader()));
+        assert_eq!(cached(&cache, &build, container, translate), Ok((shader(), true)));
         assert_eq!(runs.load(Ordering::Relaxed), 3);
 
         // Failures are not stored.
@@ -913,7 +938,7 @@ mod tests {
         let cache = Cache::open(dir.path()).unwrap();
         let build = [7; 32];
         let container = b"synthetic shader";
-        assert_eq!(cached(&cache, &build, container, |_| Ok(shader())), Ok(shader()));
+        assert_eq!(cached(&cache, &build, container, |_| Ok(shader())), Ok((shader(), false)));
         // Entries are in folders below the root; the root also holds the
         // cache's own marker (`TOUCHED_SINCE`, for pruning).
         let entries = || walk(dir.path()).into_iter().filter(|p| p.parent() != Some(dir.path())).collect::<Vec<_>>();
@@ -924,7 +949,7 @@ mod tests {
         assert_eq!(cached(&cache, &build, container, |_| {
             runs.fetch_add(1, Ordering::Relaxed);
             Ok(shader())
-        }), Ok(shader()));
+        }), Ok((shader(), false)));
         assert_eq!(runs.load(Ordering::Relaxed), 1);
         assert!(path.is_dir());
         assert!(entries().is_empty());
@@ -1083,6 +1108,10 @@ mod tests {
             "DARNER_EMIT_DUMP",
             "DARNER_SHADER_CENSUS",
             "DARNER_ADAPTER",
+            // DXGI selection only. Code generation uses the selected device's
+            // probed host_settings above rather than its enumeration index.
+            "DARNER_ADAPTER_INDEX",
+            "DARNER_ADAPTER_VENDOR",
             "DARNER_WARP",
             "DARNER_D3D12_DEBUG",
             "DARNER_DXIL",

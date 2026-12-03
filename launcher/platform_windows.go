@@ -130,6 +130,40 @@ func memory(h *Hardware) {
 		h.CommitFree = float64(m.CommitAvail) / (1 << 30)
 	}
 }
+
+// Hold a read-only process handle so PID recycling cannot mix two sessions.
+func watchGameMemory(pid int, report func(uint64, uint64)) func() {
+	handle, err := syscall.OpenProcess(0x0400|0x0010, false, uint32(pid))
+	if err != nil {
+		return func() {}
+	}
+	memoryInfo := kernel.NewProc("K32GetProcessMemoryInfo")
+	stop, finished := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(finished)
+		defer syscall.CloseHandle(handle)
+		timer := time.NewTicker(5 * time.Second)
+		defer timer.Stop()
+		for {
+			var m struct {
+				Size, Faults                                                   uint32
+				PeakWorking, Working, PeakPaged, Paged, PeakNonpaged, Nonpaged uintptr
+				Pagefile, PeakPagefile, Private                                uintptr
+			}
+			m.Size = uint32(unsafe.Sizeof(m))
+			if ok, _, _ := memoryInfo.Call(uintptr(handle), uintptr(unsafe.Pointer(&m)), uintptr(m.Size)); ok != 0 {
+				report(uint64(m.Working), uint64(m.Private))
+			}
+			select {
+			case <-stop:
+				return
+			case <-timer.C:
+			}
+		}
+	}()
+	return func() { close(stop); <-finished }
+}
+
 func diskFree(path string) float64 {
 	p, e := syscall.UTF16PtrFromString(path)
 	if e != nil {

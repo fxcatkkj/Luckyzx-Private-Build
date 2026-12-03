@@ -10,7 +10,7 @@ if (fragment.has('session')) {
   history.replaceState(null, '', location.pathname);
 }
 let state, activePage, step = 0, dirty = false, pending = false, stopped = false;
-let theme = 'iris', toastTimer, logStamp = '', checksStamp = '', stepStamp = '';
+let theme = 'iris', toastTimer, checksStamp = '', stepStamp = '';
 const videoDefaults = {quality: 'auto', console: 'auto', resolution: 'auto', texture: 'auto', fps: 30, display: 'borderless', window_size: 'auto'};
 const videoKeys = Object.keys(videoDefaults);
 const toggleKeys = ['motion', 'cursor', 'overlay', 'resume', 'repair'];
@@ -106,6 +106,7 @@ function route(page, focus = false) {
   document.title = 'Luckyzx Private Build | ' + pages[page];
   history.replaceState(null, '', '#' + page);
   window.scrollTo(0, 0);
+  renderLogs();
   if (focus) $('#content').focus({preventScroll: true});
 }
 
@@ -118,6 +119,7 @@ function stage(index) {
     if (position === index) element.setAttribute('aria-current', 'step');
     else element.removeAttribute('aria-current');
   });
+  renderLogs();
 }
 
 function themeTo(id) {
@@ -153,6 +155,7 @@ function row(parent, name, content) {
     div.append(node);
   }
   parent.append(div);
+  return div;
 }
 
 function render(s) {
@@ -214,6 +217,13 @@ function render(s) {
   text('#job-detail', j.detail || 'Escolha a pasta do jogo para começar.');
   text('#job-action', s.session.running ? 'Encerrar sessão' : j.status === 'running' ? 'Pausar' : j.status === 'complete' ? 'Iniciar jogo' : 'Retomar');
   text('#session-detail', s.session.message || 'O jogo ainda não foi iniciado.');
+  $('#session-memory').hidden = !s.session.working_bytes;
+  if (s.session.working_bytes) {
+    text('#memory-status', s.session.running ? 'Em jogo · a cada 5 s' : 'Última amostra');
+    for (const [id, bytes] of [['working', s.session.working_bytes], ['private', s.session.private_bytes], ['peak', s.session.peak_private_bytes]]) {
+      text('#mem-' + id, memoryNumber.format(bytes / 2 ** 30) + ' GiB');
+    }
+  }
   const stepKey = JSON.stringify(j.steps || []);
   if (stepKey !== stepStamp) {
     const list = $('#job-steps');
@@ -249,24 +259,54 @@ function controls() {
   $('#job-action').disabled = pending;
 }
 
-function renderLogs(force = false) {
+const shaderResult = /^Shaders · (\d+) reutilizados · (\d+) traduzidos agora · (\d+) sem tradução\.$/;
+const number = new Intl.NumberFormat('pt-BR');
+const memoryNumber = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 2});
+let resultId = 0;
+function renderShaderSummary(logs) {
+  const last = logs.findLast(item => shaderResult.test(item.text));
+  if (!last || resultId === last.id) return;
+  resultId = last.id;
+  const counts = last.text.match(shaderResult).slice(1);
+  for (const [i, id] of ['hits', 'new', 'failed'].entries()) text('#shader-' + id, number.format(counts[i]));
+  text('#shader-time', last.time);
+  $('#shader-summary').hidden = false;
+}
+
+function renderLogs() {
   const logs = state?.logs || [];
-  const search = $('#log-filter').value.toLowerCase();
-  const stamp = (logs.at(-1)?.id || 0) + '|' + search;
-  if (!force && stamp === logStamp) return;
-  logStamp = stamp;
-  for (const [id, items] of [['install-log', logs.slice(-45)], ['full-log', logs.filter(item => item.text.toLowerCase().includes(search))]]) {
-    const target = $('#' + id);
-    const bottom = target.scrollHeight - target.scrollTop - target.clientHeight < 48;
-    target.replaceChildren();
-    if (!items.length) row(target, 'empty', [['p', 'Sem mensagens nesta visualização.']]);
-    for (const item of items) {
-      if (!item.text.trim()) continue;
-      const message = id === 'install-log' ? compactLog(item.text) : item.text;
-      row(target, 'log-line ' + item.level, [['time', item.time], ['span', message]]);
-    }
-    if (bottom) target.scrollTop = target.scrollHeight;
+  renderShaderSummary(logs);
+  const recent = activePage === 'setup' && step === 2;
+  if (!recent && activePage !== 'activity') return;
+  const target = $(recent ? '#install-log' : '#full-log');
+  const search = recent ? '' : $('#log-filter').value.trim().toLowerCase();
+  const level = recent ? 'all' : $('#log-level').value;
+  const stamp = JSON.stringify([logs.at(0)?.id, logs.at(-1)?.id, search, level]);
+  if (target.dataset.stamp === stamp) return;
+  const bottom = !target.childElementCount || target.scrollHeight - target.scrollTop - target.clientHeight < 48;
+  const items = (recent ? logs.slice(-45) : logs).filter(item => item.text.trim() &&
+    item.text.toLowerCase().includes(search) && (level === 'all' || level === item.level));
+  const keep = new Set(items.map(item => String(item.id)));
+  for (const node of Array.from(target.children)) {
+    if (!keep.has(node.dataset.id)) node.remove();
   }
+  // The backend supplies an ordered window. Reuse existing rows on append
+  // and rebuild on filter changes that can reintroduce older rows.
+  const filter = JSON.stringify([search, level]);
+  if (target.dataset.filter !== filter) target.replaceChildren();
+  const lastId = Number(target.lastElementChild?.dataset.id || 0);
+  const added = document.createDocumentFragment();
+  for (const item of items) {
+    if (item.id <= lastId) continue;
+    const message = recent ? compactLog(item.text) : item.text;
+    const line = row(added, 'log-line ' + item.level, [['time', item.time], ['span', message]]);
+    line.dataset.id = item.id;
+  }
+  if (!items.length) row(added, 'empty', [['p', logs.length ? 'Nenhum evento corresponde ao filtro.' : 'Aguardando o primeiro evento.']]);
+  target.append(added);
+  target.dataset.stamp = stamp;
+  target.dataset.filter = filter;
+  if (bottom) target.scrollTop = target.scrollHeight;
 }
 
 function compactLog(message) {
@@ -396,7 +436,8 @@ all('.export').forEach((button) => button.onclick = () => task(async () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }));
-$('#log-filter').oninput = () => renderLogs(true);
+$('#log-filter').oninput = renderLogs;
+$('#log-level').onchange = renderLogs;
 all('.theme').forEach((button) => button.onclick = () => { dirty = true; themeTo(button.dataset.theme); });
 all('#page-preferences input, #page-preferences select').forEach((input) => input.oninput = () => { dirty = true; });
 $('#pref-motion').oninput = (event) => { dirty = true; document.documentElement.classList.toggle('no-motion', !event.target.checked); };
@@ -467,4 +508,18 @@ for (const event of ['blur', 'keydown', 'pointercancel']) window.addEventListene
 root.addEventListener('pointerleave', hideCursor);
 
 poll();
-setInterval(poll, 1500);
+let pollTimer;
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  if (document.hidden || stopped) return;
+  pollTimer = setTimeout(async () => {
+    await poll();
+    schedulePoll();
+  }, busy() ? 1500 : 4000);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hideCursor();
+  else poll();
+  schedulePoll();
+});
+schedulePoll();

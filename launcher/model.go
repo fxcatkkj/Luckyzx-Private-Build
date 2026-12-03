@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const Version = "3.2.0"
+const Version = "3.2.1"
 const GameExe = "game_scarlett_master.exe"
 
 var gameFiles = []string{GameExe, "shaders.rpf", "common.rpf", "appdata0.rpf", "textures.rpf", "amd_fidelityfx_loader_xbox.dll", "bink2scarlett.dll", "libhttpclient.gdk.dll", "xboxbvhbuilder.dll"}
@@ -22,7 +22,7 @@ var gameFiles = []string{GameExe, "shaders.rpf", "common.rpf", "appdata0.rpf", "
 const runtimeID = "luckyzx"
 
 // Launcher updates can reuse the verified binary when the embedded source is identical.
-var runtimeVersions = map[string]string{runtimeID: "3.1.1"}
+var runtimeVersions = map[string]string{runtimeID: Version}
 
 type Settings struct {
 	InstallTools bool   `json:"install_tools"`
@@ -166,13 +166,16 @@ type LogLine struct {
 	Text  string `json:"text"`
 }
 type Session struct {
-	Running bool   `json:"running"`
-	Runtime string `json:"runtime"`
-	Started int64  `json:"started"`
-	Ended   int64  `json:"ended"`
-	Exit    string `json:"exit"`
-	Message string `json:"message"`
-	Log     string `json:"log"`
+	WorkingBytes     uint64 `json:"working_bytes,omitempty"`
+	PrivateBytes     uint64 `json:"private_bytes,omitempty"`
+	PeakPrivateBytes uint64 `json:"peak_private_bytes,omitempty"`
+	Running          bool   `json:"running"`
+	Runtime          string `json:"runtime"`
+	Started          int64  `json:"started"`
+	Ended            int64  `json:"ended"`
+	Exit             string `json:"exit"`
+	Message          string `json:"message"`
+	Log              string `json:"log"`
 }
 type Installed struct {
 	Version  string `json:"version"`

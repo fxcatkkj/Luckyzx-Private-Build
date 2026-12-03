@@ -16,11 +16,16 @@ pub struct CacheKey(blake3::Hash);
 
 impl CacheKey {
     pub fn new(converter: &dyn Converter, input: &[u8]) -> Self {
+        Self::from_parts(converter, &[input])
+    }
+
+    /// Hash the logical input in order, without building a contiguous copy.
+    pub fn from_parts(converter: &dyn Converter, parts: &[&[u8]]) -> Self {
         let mut h = blake3::Hasher::new();
         h.update(converter.id().as_bytes());
         h.update(&[0]);
         h.update(&converter.version().to_le_bytes());
-        h.update(input);
+        for part in parts { h.update(part); }
         CacheKey(h.finalize())
     }
 
@@ -282,6 +287,16 @@ mod tests {
         fn convert(&self, input: &[u8]) -> Result<Vec<u8>> {
             self.runs.fetch_add(1, Ordering::Relaxed);
             Ok(input.to_ascii_uppercase())
+        }
+    }
+
+    #[test]
+    fn split_key_matches_existing_contiguous_input() {
+        let converter = Upper { version: 1, runs: AtomicUsize::new(0) };
+        let data = [17u8; 4111];
+        for split in [0, 32, 1024, 4096, data.len()] {
+            assert_eq!(CacheKey::new(&converter, &data),
+                CacheKey::from_parts(&converter, &[&data[..split], &[], &data[split..]]));
         }
     }
 

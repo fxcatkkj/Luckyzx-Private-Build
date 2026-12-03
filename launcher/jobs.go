@@ -20,7 +20,8 @@ import (
 
 var errPaused = errors.New("preparação pausada")
 var ansi = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
-var shaderCount = regexp.MustCompile(`(\d+) shaders in the cache`)
+var shaderRecords = regexp.MustCompile(`^shader records (\d+)/(\d+) in file (\d+)/(\d+)$`)
+var shaderResults = regexp.MustCompile(`^shader results: (\d+) reused, (\d+) translated, (\d+) unsupported$`)
 var pipelineCount = regexp.MustCompile(`(\d+) of (\d+),`)
 
 func jobSteps() []Step {
@@ -319,6 +320,10 @@ func (a *App) prepare(ctx context.Context, kind string, s Settings) error {
 	}
 	return nil
 }
+
+// Advance when the translation output or preparation policy changes.
+const shaderPreparationVersion = "3.1.1"
+
 func preparationStamp(s Settings, h Hardware, vars map[string]string) string {
 	var gameInfo []string
 	for _, n := range []string{GameExe, "shaders.rpf"} {
@@ -327,7 +332,7 @@ func preparationStamp(s Settings, h Hardware, vars map[string]string) string {
 			gameInfo = append(gameInfo, fmt.Sprintf("%s:%d:%d", n, f.Size(), f.ModTime().UnixNano()))
 		}
 	}
-	b, _ := json.Marshal(map[string]any{"version": runtimeVersions[s.Runtime], "game": s.Game, "files": gameInfo, "gpu": h.GPU, "settings": vars})
+	b, _ := json.Marshal(map[string]any{"version": shaderPreparationVersion, "game": s.Game, "files": gameInfo, "gpu": h.GPU, "settings": vars})
 	return bytesSHA(b)
 }
 func victoryVars(env []string) map[string]string {
@@ -506,6 +511,16 @@ func (a *App) runProcess(ctx context.Context, s Settings, env []string, logfile 
 	if e = cmd.Start(); e != nil {
 		return fmt.Errorf("Não foi possível iniciar o runtime: %w", e)
 	}
+	if game {
+		stopSampling := watchGameMemory(cmd.Process.Pid, func(working, private uint64) {
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			session := &a.p.Session
+			session.WorkingBytes, session.PrivateBytes = working, private
+			session.PeakPrivateBytes = max(session.PeakPrivateBytes, private)
+		})
+		defer stopSampling()
+	}
 	var wg sync.WaitGroup
 	var tailMu sync.Mutex
 	tail := []string{}
@@ -522,9 +537,13 @@ func (a *App) runProcess(ctx context.Context, s Settings, env []string, logfile 
 				tail = tail[len(tail)-120:]
 			}
 			tailMu.Unlock()
-			if m := shaderCount.FindStringSubmatch(line); m != nil {
-				n, _ := strconv.ParseInt(m[1], 10, 64)
-				a.progress(n, 0, fmt.Sprintf("%d shaders no cache. Contagem real informada pelo runtime.", n))
+			if m := shaderRecords.FindStringSubmatch(line); m != nil {
+				done, _ := strconv.ParseInt(m[1], 10, 64)
+				total, _ := strconv.ParseInt(m[2], 10, 64)
+				a.progress(done, total, fmt.Sprintf("Arquivo %s de %s · %d de %d registros de shader analisados.", m[3], m[4], done, total))
+			}
+			if m := shaderResults.FindStringSubmatch(line); m != nil {
+				a.log("info", fmt.Sprintf("Shaders · %s reutilizados · %s traduzidos agora · %s sem tradução.", m[1], m[2], m[3]))
 			}
 			if m := pipelineCount.FindStringSubmatch(line); m != nil {
 				n, _ := strconv.ParseInt(m[1], 10, 64)

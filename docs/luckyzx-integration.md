@@ -79,3 +79,17 @@ resoluções disponíveis acompanham o console selecionado. Tela cheia preenche
 o monitor em modo sem bordas. O tamanho máximo se aplica à janela com bordas.
 As opções de texturas controlam as cópias na GPU e as configurações ficam na
 pasta de dados do launcher.
+
+### V3.2.1
+
+A atualização compila o runtime novo uma vez. O formato e as chaves dos
+shaders continuam compatíveis com a V3.1.1. Ao aquecer o cache, o painel
+conta os registros examinados no arquivo atual e separa as traduções novas,
+as reutilizadas e as que falharam. Uma entrada com DXIL predominante
+reutiliza o buffer do arquivo. O cálculo da chave aceita a assinatura e o
+contêiner em partes e conserva os mesmos bytes de entrada do hash.
+
+A página Atividade exibe a RAM residente do processo do jogo, seus bytes
+privados e o maior valor privado observado nas amostras de cinco segundos.
+O histórico atualiza as linhas visíveis e permite filtrar por tipo. Fechar
+ou ocultar a aba deixa a sessão e a instalação em execução.

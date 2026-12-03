@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -93,7 +94,7 @@ func TestVideoOptionsAndCompileBudget(t *testing.T) {
 	}
 }
 
-func TestLauncherUpdateReusesVerifiedV311Runtime(t *testing.T) {
+func TestLauncherReusesMatchingVerifiedRuntime(t *testing.T) {
 	a, err := newApp(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -106,9 +107,17 @@ func TestLauncherUpdateReusesVerifiedV311Runtime(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(dir, runtimeExe(runtimeID)), exe, 0600); err != nil {
 		t.Fatal(err)
 	}
+	raw, err := bundled.ReadFile("packages/catalog.json")
+	var catalog map[string]PackageMeta
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = json.Unmarshal(raw, &catalog); err != nil {
+		t.Fatal(err)
+	}
 	receipt := BuildReceipt{
-		Commit:  "578e5e78db4b7d13d5b7512c363a848dfdf9ca559f6eb3efecfacf71707746ba",
-		Version: "3.1.1", SHA: bytesSHA(exe), Toolchain: "1.98.1",
+		Commit:  catalog["luckyzx-source"].SHA,
+		Version: runtimeVersions[runtimeID], SHA: bytesSHA(exe), Toolchain: "1.98.1",
 	}
 	if err = atomicJSON(filepath.Join(dir, "build-receipt.json"), receipt); err != nil {
 		t.Fatal(err)

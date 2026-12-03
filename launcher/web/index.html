@@ -97,7 +97,7 @@
       <p id="job-detail" role="status"></p><ul class="timeline" id="job-steps"></ul>
       <div class="actions"><button id="change-path" class="button secondary">Rever instalação</button><button id="job-action" class="button primary">Retomar</button></div>
     </article>
-    <article class="card log-card install-log"><div class="card-top"><h2>Atividade recente</h2><button class="icon-button" data-page="activity" aria-label="Ver atividade"><svg><use href="#i-arrow"/></svg></button></div><div id="install-log" class="log" tabindex="0" aria-label="Eventos da instalação"></div></article>
+    <article class="card log-card install-log"><div class="card-top"><h2>Atividade recente</h2><button class="icon-button" data-page="activity" aria-label="Ver atividade"><svg><use href="#i-arrow"/></svg></button></div><section id="shader-summary" class="shader-summary" hidden aria-labelledby="shader-heading"><header><h3 id="shader-heading">Último lote de shaders</h3><time id="shader-time"></time></header><dl><div><dt>Reutilizados</dt><dd id="shader-hits">—</dd></div><div><dt>Traduzidos</dt><dd id="shader-new">—</dd></div><div><dt>Sem tradução</dt><dd id="shader-failed">—</dd></div></dl></section><div id="install-log" class="log" tabindex="0" aria-label="Eventos da instalação"></div></article>
   </div>
 </section>
 <section class="page" id="page-health" hidden>
@@ -107,8 +107,8 @@
 </section>
 <section class="page" id="page-activity" hidden>
   <div class="heading"><div><h1>Atividade</h1><p>Preparação, reparo e mensagens da última sessão.</p></div><button class="button secondary export"><svg><use href="#i-download"/></svg> Exportar diagnóstico</button></div>
-  <article class="card session-card"><h2>Última sessão</h2><p id="session-detail">O jogo ainda não foi iniciado.</p></article>
-  <article class="card log-card"><div class="card-top"><h2>Eventos</h2><button id="open-logs" class="button secondary">Abrir pasta</button></div><input id="log-filter" aria-label="Filtrar atividade" placeholder="Buscar nos eventos"><div id="full-log" class="log"></div></article>
+  <article class="card session-card"><h2>Última sessão</h2><p id="session-detail">O jogo ainda não foi iniciado.</p><section id="session-memory" class="shader-summary" hidden><header><h3>Memória do processo</h3><small id="memory-status"></small></header><dl><div><dt>RAM residente</dt><dd id="mem-working"></dd></div><div><dt>Memória privada</dt><dd id="mem-private"></dd></div><div><dt>Pico privado observado</dt><dd id="mem-peak"></dd></div></dl></section></article>
+  <article class="card log-card"><div class="card-top"><h2>Eventos</h2><button id="open-logs" class="button secondary">Abrir pasta</button></div><div class="event-tools"><input id="log-filter" type="search" aria-label="Buscar nos eventos" placeholder="Buscar nos eventos"><select id="log-level" aria-label="Tipo de evento"><option value="all">Todos os eventos</option><option value="warning">Avisos</option><option value="error">Erros</option><option value="success">Concluídos</option></select></div><div id="full-log" class="log"></div></article>
 </section>
 <section class="page" id="page-preferences" hidden>
   <div class="heading"><div><h1>Preferências</h1><p>Personalize o painel e o perfil da próxima sessão.</p></div><button id="save" class="button primary"><svg><use href="#i-check"/></svg> Salvar alterações</button></div>

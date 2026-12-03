@@ -57,3 +57,5 @@ func killOwnProcessTreeOnCancel(cmd *exec.Cmd) {}
 func visualBuildCommand(_ context.Context, _, _, _ string, _ []string) (*exec.Cmd, error) {
 	return nil, fmt.Errorf("A compilação da build requer Windows x64.")
 }
+
+func watchGameMemory(_ int, _ func(uint64, uint64)) func() { return func() {} }

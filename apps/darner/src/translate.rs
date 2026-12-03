@@ -560,6 +560,7 @@ pub fn precompile(paths: Vec<PathBuf>, jobs: Option<usize>) -> Result<()> {
     let started = std::time::Instant::now();
     let seen = Mutex::new(HashSet::new());
     let done = AtomicUsize::new(0);
+    let reused = AtomicUsize::new(0);
     let failed = Mutex::new(BTreeMap::<String, (usize, String)>::new());
     // Counted first, from metadata alone, so progress has a total to print against.
     let mut files = Vec::new();
@@ -579,29 +580,42 @@ pub fn precompile(paths: Vec<PathBuf>, jobs: Option<usize>) -> Result<()> {
     for (index, (path, len)) in files.iter().enumerate() {
         let at = (index + 1, files.len(), bytes_before, total_bytes);
         bytes_before += len;
-        let Ok(data) = std::fs::read(path) else {
-            continue;
-        };
+        let data = std::fs::read(path)?;
         let jobs = sources(&data);
-        for_sources(&jobs, threads, |job| {
-            let Some(bytes) = job.bytes() else { return };
-            let hash = blake3::hash(&bytes);
-            if !lock(&seen).insert(hash) {
-                return;
+        let visited = AtomicUsize::new(0);
+        let last_report = Mutex::new(None);
+        let report = |n: usize| {
+            let mut last = lock(&last_report);
+            if last.is_none_or(|prior| n > prior) {
+                println!("shader records {n}/{} in file {}/{}", jobs.len(), index + 1, files.len());
+                *last = Some(n);
             }
-            match contain_panic(|| darner_hle::modules::d3d12x::precompile(&bytes)) {
-                Ok(_) => {
-                    let n = done.fetch_add(1, Ordering::Relaxed) + 1;
-                    if n.is_multiple_of(1000) {
-                        println!("{}", progress_line(n, at, started.elapsed().as_secs_f64()));
+        };
+        report(0);
+        for_sources(&jobs, threads, |job| {
+            if let Some(bytes) = job.bytes() {
+                let hash = blake3::hash(&bytes);
+                let is_new = lock(&seen).insert(hash);
+                if is_new {
+                    match contain_panic(|| darner_hle::modules::d3d12x::precompile(&bytes)) {
+                        Ok(hit) => {
+                            if hit { reused.fetch_add(1, Ordering::Relaxed); }
+                            let n = done.fetch_add(1, Ordering::Relaxed) + 1;
+                            if n.is_multiple_of(1000) {
+                                println!("{}", progress_line(n, at, started.elapsed().as_secs_f64()));
+                            }
+                        }
+                        Err(why) => {
+                            let mut failed = lock(&failed);
+                            failed.entry(why).or_insert_with(|| (0, hash.to_hex()[..16].to_owned())).0 += 1;
+                        }
                     }
                 }
-                Err(why) => {
-                    let mut failed = lock(&failed);
-                    failed.entry(why).or_insert_with(|| (0, hash.to_hex()[..16].to_owned())).0 += 1;
-                }
             }
+            let n = visited.fetch_add(1, Ordering::Relaxed) + 1;
+            if n.is_multiple_of(256) { report(n); }
         });
+        report(jobs.len());
     }
     let failed = failed.into_inner().unwrap_or_else(|e| e.into_inner());
     println!(
@@ -610,6 +624,9 @@ pub fn precompile(paths: Vec<PathBuf>, jobs: Option<usize>) -> Result<()> {
         failed.values().map(|f| f.0).sum::<usize>(),
         started.elapsed().as_secs_f64()
     );
+    let hits = reused.load(Ordering::Relaxed);
+    println!("shader results: {hits} reused, {} translated, {} unsupported",
+        done.load(Ordering::Relaxed) - hits, failed.values().map(|f| f.0).sum::<usize>());
     for (why, (n, hash)) in failed {
         println!("  {n:>5}  {why}  (e.g. {hash})");
     }
