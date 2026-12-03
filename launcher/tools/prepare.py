@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import urllib.request
 import zipfile
@@ -13,12 +14,38 @@ PACKAGES = BASE / 'packages'
 SDK_URL = ('https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.d3d12/'
            '1.620.2/microsoft.direct3d.d3d12.1.620.2.nupkg')
 SDK_HASH = '70489669c2bbeaf318b62d72b0ac3e753d521387bfc848c9763791c4e920bfcc'
+SOURCE_ROOTS = {'apps', 'crates', 'xtask', '.cargo'}
+SOURCE_FILES = {
+    'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.darner-root',
+    'LICENSE', 'CREDITS.md', 'README.md', 'bindings.ini', 'darner.example.toml',
+    'scripts/get-amd-fsr.ps1', 'scripts/get-d3d12.ps1',
+    'scripts/get-mfg-unlocker.ps1', 'scripts/get-nvidia-sdks.ps1',
+    'scripts/play-nvidia.ps1',
+}
+RUST_INCLUDE = re.compile(r'\binclude_(?:str|bytes)!\s*\(\s*"([^"\n]+)"')
 
 
 def write(archive, name, data):
     entry = zipfile.ZipInfo(name, (2026, 12, 3, 0, 0, 0))
     entry.compress_type = zipfile.ZIP_DEFLATED
     archive.writestr(entry, data)
+
+
+def source_paths():
+    tracked = set(subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z']).decode('utf-8').split('\0'))
+    names = SOURCE_FILES | {name for name in tracked if name.split('/')[0] in SOURCE_ROOTS}
+    for name in sorted(names):
+        path = ROOT / name
+        if name not in tracked or not path.is_file() or path.is_symlink():
+            raise SystemExit('Fonte ausente ou imprópria: ' + name)
+        if path.suffix != '.rs':
+            continue
+        # Cargo resolves literal includes relative to the source file, even in tests.
+        for relative in RUST_INCLUDE.findall(path.read_text(encoding='utf-8')):
+            dependency = (path.parent / relative).resolve()
+            if not dependency.is_relative_to(ROOT) or dependency.relative_to(ROOT).as_posix() not in names:
+                raise SystemExit(f'Arquivo exigido na compilação fora do pacote: {relative} ({name})')
+    return sorted(names)
 
 
 def main():
@@ -40,16 +67,10 @@ def main():
     if hashlib.sha256(sdk.read_bytes()).hexdigest() != SDK_HASH:
         raise SystemExit('O SHA-256 do SDK Microsoft não confere.')
 
-    names = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z']).decode('utf-8').split('\0')
-    included_roots = {'apps', 'crates', 'xtask', '.cargo'}
-    included_names = {'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.darner-root', 'LICENSE', 'CREDITS.md', 'README.md', 'bindings.ini'}
+    names = source_paths()
     with zipfile.ZipFile(PACKAGES / 'luckyzx-source.zip', 'w') as source:
-        for name in sorted(set(names)):
-            if name.split('/')[0] in included_roots or name in included_names:
-                path = ROOT / name
-                if not path.is_file() or path.is_symlink():
-                    raise SystemExit('Fonte ausente ou imprópria: ' + name)
-                write(source, 'luckyzx-runtime/' + name, path.read_bytes())
+        for name in names:
+            write(source, 'luckyzx-runtime/' + name, (ROOT / name).read_bytes())
     with zipfile.ZipFile(sdk) as original, zipfile.ZipFile(PACKAGES / 'dependencies.zip', 'w') as dependencies:
         write(dependencies, 'D3D12/D3D12Core.dll', original.read('build/native/bin/x64/D3D12Core.dll'))
         write(dependencies, 'LICENSE-Agility.txt', original.read('LICENSE.txt'))
