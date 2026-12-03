@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-theme="iris">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luckyzx · Private Build</title>
+<title>Luckyzx Private Build</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
 </head>
@@ -39,7 +39,7 @@
 <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></symbol>
 </defs></svg>
 <a class="skip" href="#content">Ir para o conteúdo</a>
-<div id="cursor" aria-hidden="true"></div>
+<div id="cursor" aria-hidden="true"><span></span></div>
 <div id="boot" class="boot"><img src="/logo.svg" alt="" width="64" height="64"><p id="boot-text">Abrindo o painel local…</p></div>
 <div id="app" class="shell" hidden>
 <aside class="rail">
@@ -59,15 +59,15 @@
 <div id="connection" class="banner error" hidden>Conexão local interrompida. Abra o executável para reconectar.</div>
 <main id="content" tabindex="-1">
 <section class="page" id="page-library" hidden>
-  <div class="heading"><div><h1>Biblioteca</h1><p>Gerencie sua instalação e inicie uma sessão.</p></div><button class="button secondary" data-page="setup">Gerenciar instalação <svg><use href="#i-arrow"/></svg></button></div>
+  <div class="heading"><h1>Biblioteca</h1><button class="button secondary" data-page="setup"><svg><use href="#i-folder"/></svg> Gerenciar instalação</button></div>
   <article class="hero">
-    <div class="hero-content"><span class="pill" id="hero-status">Instalação pendente</span><h2>Grand Theft<br>Auto VI</h2><p>Luckyzx Private Build</p><button class="button primary" id="play"><svg><use href="#i-play"/></svg>Preparar jogo</button></div>
+    <div class="hero-content"><span class="pill" id="hero-status">Instalação pendente</span><h2>Grand Theft<br>Auto VI</h2><div class="hero-actions"><button class="button primary" id="play"><svg><use href="#i-play"/></svg>Preparar jogo</button><button class="button secondary" data-page="preferences"><svg><use href="#i-tune"/></svg> Ajustar perfil</button></div></div>
     <img class="hero-mark" src="/logo.svg" alt="">
   </article>
   <div class="metrics">
-    <article class="card"><span>Placa de vídeo</span><strong id="lib-gpu">—</strong></article>
-    <article class="card"><span>Perfil efetivo</span><strong id="lib-profile">—</strong></article>
-    <article class="card"><span>Memória disponível</span><strong id="lib-memory">—</strong></article>
+    <article class="card"><div class="metric-icon"><svg><use href="#i-gpu"/></svg></div><div><span>Placa de vídeo</span><strong id="lib-gpu">—</strong></div></article>
+    <article class="card"><div class="metric-icon"><svg><use href="#i-tune"/></svg></div><div><span>Perfil efetivo</span><strong id="lib-profile">—</strong></div></article>
+    <article class="card"><div class="metric-icon"><svg><use href="#i-memory"/></svg></div><div><span>RAM disponível</span><strong id="lib-memory">—</strong></div></article>
   </div>
 </section>
 <section class="page" id="page-setup" hidden>
@@ -111,10 +111,10 @@
   <div class="heading"><div><h1>Preferências</h1><p>Personalize o painel e o perfil da próxima sessão.</p></div><button id="save" class="button primary"><svg><use href="#i-check"/></svg> Salvar alterações</button></div>
   <div class="preferences">
     <article class="card settings-card"><h2>Aparência</h2><div class="themes" role="group" aria-label="Tema">
-      <button class="theme" data-theme="iris" aria-pressed="true"><i></i>Íris</button>
-      <button class="theme" data-theme="ember" aria-pressed="false"><i></i>Brasa</button>
-      <button class="theme" data-theme="mist" aria-pressed="false"><i></i>Maré</button>
-      <button class="theme" data-theme="paper" aria-pressed="false"><i></i>Porcelana</button>
+      <button class="theme" data-theme="iris" aria-pressed="true"><i></i>Meia-noite</button>
+      <button class="theme" data-theme="ember" aria-pressed="false"><i></i>Atlântico</button>
+      <button class="theme" data-theme="mist" aria-pressed="false"><i></i>Ardósia</button>
+      <button class="theme" data-theme="paper" aria-pressed="false"><i></i>Gelo</button>
     </div><label class="toggle"><span><strong>Animações</strong><small>Respeita movimento reduzido do sistema.</small></span><input id="pref-motion" type="checkbox"></label>
     <label class="toggle"><span><strong>Cursor circular</strong></span><input id="pref-cursor" type="checkbox"></label></article>
     <article class="card settings-card"><h2>Jogo</h2>

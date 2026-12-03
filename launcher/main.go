@@ -27,7 +27,7 @@ import (
 	"time"
 )
 
-//go:embed web/* profiles/*.json packages/*.zip packages/catalog.json LICENSE
+//go:embed web/*.html web/*.css web/*.js web/*.svg profiles/*.json packages/*.zip packages/catalog.json LICENSE
 var bundled embed.FS
 
 type serviceInfo struct {
@@ -47,7 +47,7 @@ func validService(svc serviceInfo) bool {
 		return false
 	}
 	key, err := hex.DecodeString(svc.Token)
-	return err == nil && len(key) == 32 && svc.Version == Version
+	return err == nil && len(key) == 32 && svc.Version != ""
 }
 
 func main() {
@@ -98,6 +98,9 @@ func run() error {
 					if er == nil {
 						resp.Body.Close()
 						if resp.StatusCode == 200 {
+							if svc.Version != Version {
+								return fmt.Errorf("O Luckyzx %s ainda está ativo. Encerre o serviço pelo painel antigo e abra o Luckyzx %s novamente.", svc.Version, Version)
+							}
 							if *noBrowser {
 								return nil
 							}

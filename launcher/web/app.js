@@ -58,6 +58,7 @@ function route(page, focus = false) {
     else button.removeAttribute('aria-current');
   });
   text('#page-name', pages[page]);
+  document.title = 'Luckyzx Private Build | ' + pages[page];
   history.replaceState(null, '', '#' + page);
   window.scrollTo(0, 0);
   if (focus) $('#content').focus({preventScroll: true});
@@ -130,8 +131,11 @@ function render(s) {
   text('#lib-profile', consoleName(p) + ' · ' + p.fps + ' FPS alvo');
   text('#lib-memory', h.ram_gb ? h.available_gb.toFixed(1) + ' GB de ' + h.ram_gb.toFixed(1) + ' GB' : '—');
   text('#hero-status', s.session.running ? 'Em jogo' : installed() ? 'Build instalada' : 'Instalação pendente');
-  $('#play').innerHTML = icon(s.session.running ? 'stop' : 'play') + '<span>' +
-    (s.session.running ? 'Encerrar sessão' : busy() ? 'Ver preparação' : installed() ? 'Iniciar jogo' : 'Preparar jogo') + '</span>';
+  const playButton = $('#play');
+  const playLabel = s.session.running ? 'Encerrar sessão' : busy() ? 'Ver preparação' : installed() ? 'Iniciar jogo' : 'Preparar jogo';
+  if (playButton.textContent !== playLabel) {
+    playButton.innerHTML = icon(s.session.running ? 'stop' : 'play') + '<span>' + playLabel + '</span>';
+  }
   text('#setup-gpu', name);
   text('#setup-console', consoleName(p) + ' · RT desligado');
   text('#setup-workers', p.jobs + (p.jobs === 1 ? ' tarefa por vez' : ' tarefas em paralelo'));
@@ -228,6 +232,7 @@ async function confirmEnd(title, detail) {
   text('#dialog-title', title);
   text('#dialog-text', detail);
   dialog.returnValue = 'cancel';
+  hideCursor();
   dialog.showModal();
   return new Promise((resolve) => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), {once: true}));
 }
@@ -325,20 +330,33 @@ $('#save').onclick = () => task(async () => {
   toast('Preferências salvas.');
 });
 
-const pointer = matchMedia('(hover: hover) and (pointer: fine)');
 const cursor = $('#cursor');
+const root = document.documentElement;
+const nativePointer = 'select, textarea, input:not([type="checkbox"]), dialog, [contenteditable="true"]';
+function hideCursor() {
+  root.classList.remove('custom-cursor');
+  cursor.classList.remove('pressed');
+}
+$('#pref-cursor').addEventListener('change', hideCursor);
 document.addEventListener('pointermove', (event) => {
-  if (!state || !pointer.matches || !$('#pref-cursor').checked || event.pointerType === 'touch' || document.querySelector('dialog[open]')) {
-    document.documentElement.classList.remove('custom-cursor');
+  if (!state || !$('#pref-cursor').checked || event.pointerType !== 'mouse' ||
+      event.target.closest(nativePointer) || $('#dialog').open) {
+    hideCursor();
     return;
   }
   cursor.style.setProperty('--x', event.clientX + 'px');
   cursor.style.setProperty('--y', event.clientY + 'px');
-  cursor.classList.toggle('over', !!event.target.closest('button,a,input,select'));
-  document.documentElement.classList.add('custom-cursor');
+  cursor.classList.toggle('over', !!event.target.closest('button:enabled, a[href], label:has(input:enabled), input:enabled'));
+  root.classList.add('custom-cursor');
 }, {passive: true});
-for (const event of ['blur', 'keydown']) window.addEventListener(event, () => document.documentElement.classList.remove('custom-cursor'));
-document.documentElement.addEventListener('pointerleave', () => document.documentElement.classList.remove('custom-cursor'));
+document.addEventListener('pointerdown', (event) => {
+  if (event.button === 0 && event.pointerType === 'mouse' && root.classList.contains('custom-cursor')) {
+    cursor.classList.add('pressed');
+  }
+});
+document.addEventListener('pointerup', () => cursor.classList.remove('pressed'));
+for (const event of ['blur', 'keydown', 'pointercancel']) window.addEventListener(event, hideCursor);
+root.addEventListener('pointerleave', hideCursor);
 
 poll();
 setInterval(poll, 1500);

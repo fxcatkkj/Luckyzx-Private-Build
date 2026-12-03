@@ -18684,8 +18684,6 @@ struct Meter {
     budget: pacing::Window,
     samples: Option<Vec<u128>>,
     intervals: Vec<f32>,
-    /// The caption the window had, once read.
-    caption: Option<Vec<u16>>,
 }
 
 /// The length of each presented frame, in tenths of a millisecond (diagnostics builds):
@@ -18778,7 +18776,6 @@ impl Meter {
             budget: pacing::Window::default(),
             samples: std::env::var_os("DARNER_FRAME_SAMPLES").filter(|v| v == "1").map(|_| Vec::new()),
             intervals: Vec::with_capacity(512),
-            caption: None,
         }
     }
 
@@ -19464,24 +19461,13 @@ impl Meter {
                 }
             }
         }
-        if self.caption.is_none() {
-            // The window's own text, read without a message.
-            let mut buffer = vec![0u16; 512];
-            // SAFETY: a window handle and a buffer of that length.
-            let n = unsafe { InternalGetWindowText(hwnd, &mut buffer) };
-            buffer.truncate(n.max(0) as usize);
-            self.caption = Some(buffer);
-        }
-        let Some(caption) = &self.caption else { return };
         // With frame generation showing more frames than are rendered, both rates.
-        // (With the build's name, so a player can tell which exe runs: #306, #307.)
-        let build = crate::start_notice::BUILD;
-        let text = match crate::streamline::shown_per_frame() {
-            1 => format!(" | Darner {build} {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame"),
-            per => format!(" | Darner {build} {fps:.0} fps (frame gen {:.0} fps) {ms:.1} ms/frame {draws:.0} draws/frame", fps * f64::from(per)),
+        let rates = match crate::streamline::shown_per_frame() {
+            1 => format!("{fps:.0} FPS"),
+            per => format!("{fps:.0} FPS ({:.0} FPS com FG)", fps * f64::from(per)),
         };
-        let mut text: Vec<u16> = caption.iter().copied().chain(text.encode_utf16()).collect();
-        text.push(0);
+        let caption = format!("Luckyzx Private Build | {rates} · {ms:.1} ms/frame · {draws:.0} draws/frame");
+        let text = caption.encode_utf16().chain(std::iter::once(0)).collect();
         // Setting the text waits for the window's thread (a title thread,
         // which may not pump for a while), so a thread of ours does it and
         // presenting never waits; it takes the newest text when free.
@@ -21580,7 +21566,7 @@ fn make_window(width: u32, height: u32) -> windows::core::Result<HWND> {
         CreateWindowExW(
             ex,
             CLASS,
-            w!("Darner"),
+            w!("Luckyzx Private Build"),
             WS_OVERLAPPEDWINDOW | WS_VISIBLE,
             at,
             at,
