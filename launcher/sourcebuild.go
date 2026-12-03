@@ -226,20 +226,13 @@ func (a *App) ensureBuilt(ctx context.Context, s Settings, h Hardware, repair bo
 	if e = a.loggedCommand(cmd, "rust-toolchain", true); e != nil {
 		return e
 	}
-	jobs := 1
-	if h.RAM >= 20 {
-		jobs = 2
-	}
-	if h.RAM >= 30 {
-		jobs = min(6, max(2, h.Threads/4))
-	}
-	if h.RAM >= 60 {
-		jobs = min(12, max(2, h.Threads/2))
-	}
-	a.log("info", fmt.Sprintf("Compilando %s (%s), com %d tarefas simultâneas. O Cargo reaproveita as dependências concluídas.", id, spec.Commit[:12], jobs))
-	a.progress(0, 0, "Compilando "+id+". Acompanhe as mensagens reais ao lado.")
+	jobs := buildJobs(h)
+	a.log("info", fmt.Sprintf("Compilando Luckyzx (%s) com até %d tarefas. O Cargo reaproveita as dependências válidas.", spec.Commit[:12], jobs))
+	a.progress(0, 0, fmt.Sprintf("Compilando Luckyzx · até %d tarefas em paralelo. O Cargo ainda não informa um total.", jobs))
 	target := filepath.Join(a.data, "build", id, spec.Commit)
-	buildEnv := append(env, "CARGO_TARGET_DIR="+target, "LUCKYZX_VS="+vs, "LUCKYZX_JOBS="+strconv.Itoa(jobs), "LUCKYZX_CARGO="+cargo, "DARNER_BUILD_NAME=Luckyzx "+Version)
+	buildEnv := append(env, "CARGO_TARGET_DIR="+target, "LUCKYZX_VS="+vs, "LUCKYZX_JOBS="+strconv.Itoa(jobs), "LUCKYZX_CARGO="+cargo,
+		"DARNER_BUILD_NAME=Luckyzx "+runtimeVersions[id],
+		"CARGO_PROFILE_RELEASE_LTO=thin", "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=8")
 	cmd, e = visualBuildCommand(ctx, source, vs, cargo, buildEnv)
 	if e != nil {
 		return e
@@ -248,6 +241,7 @@ func (a *App) ensureBuilt(ctx context.Context, s Settings, h Hardware, repair bo
 	var failure *processFailure
 	if ctx.Err() == nil && jobs > 1 && errors.As(e, &failure) && failure.kind == "memory" {
 		a.log("warning", "Compilação ficou sem memória. Retomando uma vez com um trabalho do Cargo.")
+		a.progress(0, 0, "Repetindo a compilação em modo econômico, com uma tarefa.")
 		retry, err := visualBuildCommand(ctx, source, vs, cargo, append(buildEnv, "LUCKYZX_JOBS=1"))
 		if err != nil {
 			return err
@@ -286,6 +280,15 @@ func (a *App) ensureBuilt(ctx context.Context, s Settings, h Hardware, repair bo
 	a.log("success", "Compilação concluída e registrada por SHA-256: "+id)
 	return nil
 }
+
+func buildJobs(h Hardware) int {
+	if h.Available < 5 || h.CommitFree < 12 {
+		return 1
+	}
+	byMemory := min(int(h.Available/2.75), int(h.CommitFree/8))
+	return max(1, min(8, max(1, h.Threads/3), byMemory))
+}
+
 func cleanBuildEnvironment() []string {
 	env := []string{}
 	for _, x := range os.Environ() {
@@ -338,6 +341,7 @@ func (a *App) loggedCommand(cmd *exec.Cmd, name string, cancelTree bool) error {
 	var wg sync.WaitGroup
 	var lock sync.Mutex
 	var tail []string
+	var compiled, reused int
 	oom := false
 	consume := func(r io.Reader) {
 		defer wg.Done()
@@ -345,6 +349,33 @@ func (a *App) loggedCommand(cmd *exec.Cmd, name string, cancelTree bool) error {
 		sc.Buffer(make([]byte, 8192), 1<<20)
 		for sc.Scan() {
 			line := ansi.ReplaceAllString(sc.Text(), "")
+			if strings.HasPrefix(name, "compile-") && strings.HasPrefix(line, "{") {
+				var event struct {
+					Reason  string `json:"reason"`
+					Fresh   bool   `json:"fresh"`
+					Message struct {
+						Rendered string `json:"rendered"`
+					} `json:"message"`
+				}
+				if json.Unmarshal([]byte(line), &event) == nil {
+					switch event.Reason {
+					case "compiler-artifact":
+						lock.Lock()
+						if event.Fresh {
+							reused++
+						} else {
+							compiled++
+						}
+						a.progress(int64(compiled+reused), 0, fmt.Sprintf("%d alvos compilados · %d reaproveitados pelo Cargo.", compiled, reused))
+						lock.Unlock()
+						continue
+					case "compiler-message":
+						line = strings.TrimRight(event.Message.Rendered, "\r\n")
+					case "build-finished", "build-script-executed":
+						continue
+					}
+				}
+			}
 			log.write(line)
 			lock.Lock()
 			oom = oom || memoryFailure(line)

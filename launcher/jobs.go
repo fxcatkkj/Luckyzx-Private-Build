@@ -37,7 +37,7 @@ func (a *App) stage(id, detail string) error {
 		if j.Steps[i].ID == id {
 			j.Steps[i].Status = "running"
 			j.Steps[i].Detail = detail
-			j.Progress = float64(i) / float64(len(j.Steps)) * 100
+			j.Progress = 0
 		}
 	}
 	j.Stage = id
@@ -56,11 +56,9 @@ func (a *App) progress(done, total int64, detail string) {
 	j.Total = total
 	j.Detail = detail
 	j.Elapsed = time.Now().Unix() - j.Started
-	for i, s := range j.Steps {
-		if s.ID == j.Stage && total > 0 {
-			j.Progress = (float64(i) + min(1, float64(done)/float64(total))) / float64(len(j.Steps)) * 100
-			break
-		}
+	j.Progress = 0
+	if total > 0 {
+		j.Progress = min(100, float64(done)/float64(total)*100)
 	}
 }
 func (a *App) startJob(kind string) error {
@@ -234,21 +232,43 @@ func (a *App) prepare(ctx context.Context, kind string, s Settings) error {
 	if e = atomicJSON(filepath.Join(a.data, "sessions", "current-profile.json"), map[string]any{"profile": p, "hardware": h, "settings": s, "runtime_version": runtimeVersions[s.Runtime], "env": victoryVars(env)}); e != nil {
 		return e
 	}
-	a.log("info", fmt.Sprintf("%s · %s · perfil %s · %d FPS solicitados · RT desligado", p.Vendor, p.Console, p.Quality, p.FPS))
+	fps := "sem limitador do launcher"
+	if p.FPS > 0 {
+		fps = fmt.Sprintf("limite de %d FPS", p.FPS)
+	}
+	a.log("info", fmt.Sprintf("%s · %s · %s · %s · RT desligado", p.Vendor, p.Console, p.Resolution, fps))
 	if s.FrameGen {
 		a.log("warning", "A configuração anterior de geração de quadros foi desativada nesta build.")
 	}
 	if e = ctx.Err(); e != nil {
 		return e
 	}
-	stamp := preparationStamp(s, h, env)
+	vars := victoryVars(env)
+	// Reconstruct the old receipt only where the rendering profile still matches.
+	var legacy string
+	if s.FPS == 30 || s.FPS == 60 {
+		old := victoryVars(env)
+		delete(old, "DARNER_TEXTURE_QUALITY")
+		delete(old, "DARNER_WINDOW_MAX")
+		old["DARNER_FULLSCREEN"] = "1"
+		if s.Windowed {
+			old["DARNER_FULLSCREEN"] = "0"
+		}
+		if _, native4K := old["DARNER_NATIVE_4K"]; !native4K {
+			legacy = preparationStamp(s, h, old)
+		}
+	}
+	for _, key := range []string{"FULLSCREEN", "WINDOW_MAX", "PANEL", "FRAME_INTERVAL_MS", "FRAME_INTERVAL_US", "TEXTURE_QUALITY"} {
+		delete(vars, "DARNER_"+key)
+	}
+	stamp := preparationStamp(s, h, vars)
 	a.mu.Lock()
 	prepared := a.p.Installed[s.Runtime].Prepared
 	a.mu.Unlock()
 	if e = a.stage("shaders", "Preparando shaders; os já concluídos são reaproveitados…"); e != nil {
 		return e
 	}
-	if (s.Precompile || kind == "warm") && prepared != stamp {
+	if (s.Precompile || kind == "warm") && prepared != stamp && (legacy == "" || prepared != legacy) {
 		jobs := preparationJobs(h)
 		args := []string{"shaders", filepath.Join(filepath.Dir(s.Game), "shaders.rpf"), s.Game, "--jobs", strconv.Itoa(jobs)}
 		if e = a.runPreparationTool(ctx, s, env, "shaders", args, jobs); e != nil {
@@ -267,6 +287,17 @@ func (a *App) prepare(ctx context.Context, kind string, s Settings) error {
 		a.log("warning", "Pré-compilação desativada. O jogo pode compilar shaders durante a sessão.")
 	} else {
 		a.log("success", "Preparação de shaders já concluída para este jogo, driver e perfil.")
+		if prepared != stamp {
+			a.mu.Lock()
+			v := a.p.Installed[s.Runtime]
+			v.Prepared = stamp
+			a.p.Installed[s.Runtime] = v
+			e = a.saveLocked()
+			a.mu.Unlock()
+			if e != nil {
+				return e
+			}
+		}
 	}
 	if e = a.stage("warm", "Compilando pipelines registrados em sessões anteriores…"); e != nil {
 		return e
@@ -288,7 +319,7 @@ func (a *App) prepare(ctx context.Context, kind string, s Settings) error {
 	}
 	return nil
 }
-func preparationStamp(s Settings, h Hardware, env []string) string {
+func preparationStamp(s Settings, h Hardware, vars map[string]string) string {
 	var gameInfo []string
 	for _, n := range []string{GameExe, "shaders.rpf"} {
 		f, e := os.Stat(filepath.Join(filepath.Dir(s.Game), n))
@@ -296,7 +327,7 @@ func preparationStamp(s Settings, h Hardware, env []string) string {
 			gameInfo = append(gameInfo, fmt.Sprintf("%s:%d:%d", n, f.Size(), f.ModTime().UnixNano()))
 		}
 	}
-	b, _ := json.Marshal(map[string]any{"version": runtimeVersions[s.Runtime], "game": s.Game, "files": gameInfo, "gpu": h.GPU, "settings": victoryVars(env)})
+	b, _ := json.Marshal(map[string]any{"version": runtimeVersions[s.Runtime], "game": s.Game, "files": gameInfo, "gpu": h.GPU, "settings": vars})
 	return bytesSHA(b)
 }
 func victoryVars(env []string) map[string]string {

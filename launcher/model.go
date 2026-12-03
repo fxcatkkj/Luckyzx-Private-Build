@@ -14,14 +14,15 @@ import (
 	"time"
 )
 
-const Version = "3.1.1"
+const Version = "3.2.0"
 const GameExe = "game_scarlett_master.exe"
 
 var gameFiles = []string{GameExe, "shaders.rpf", "common.rpf", "appdata0.rpf", "textures.rpf", "amd_fidelityfx_loader_xbox.dll", "bink2scarlett.dll", "libhttpclient.gdk.dll", "xboxbvhbuilder.dll"}
 
 const runtimeID = "luckyzx"
 
-var runtimeVersions = map[string]string{runtimeID: Version}
+// Launcher updates can reuse the verified binary when the embedded source is identical.
+var runtimeVersions = map[string]string{runtimeID: "3.1.1"}
 
 type Settings struct {
 	InstallTools bool   `json:"install_tools"`
@@ -30,6 +31,10 @@ type Settings struct {
 	Quality      string `json:"quality"`
 	Console      string `json:"console"`
 	FPS          int    `json:"fps"`
+	Resolution   string `json:"resolution"`
+	Texture      string `json:"texture"`
+	Display      string `json:"display"`
+	WindowSize   string `json:"window_size"`
 	Adapter      int    `json:"adapter"`
 	FrameGen     bool   `json:"framegen"`
 	Overlay      bool   `json:"overlay"`
@@ -52,8 +57,20 @@ func (s Settings) validate() error {
 	if !oneOf(s.Quality, "auto", "low", "medium", "high") || !oneOf(s.Console, "auto", "series-s", "series-x") || !oneOf(s.Theme, "iris", "ember", "mist", "paper") {
 		return errors.New("Preferência inválida.")
 	}
-	if s.FPS != 30 && s.FPS != 60 {
-		return errors.New("O limite deve ser 30 ou 60 FPS.")
+	if s.FPS != 0 && s.FPS != 30 && s.FPS != 60 && s.FPS != 120 {
+		return errors.New("Limite de FPS inválido.")
+	}
+	if !oneOf(s.Resolution, "", "auto", "1080", "1440", "4k") ||
+		!oneOf(s.Texture, "", "auto", "low", "half", "medium", "high", "full") ||
+		!oneOf(s.Display, "", "borderless", "windowed", "fullscreen") ||
+		!oneOf(s.WindowSize, "", "auto", "1280x720", "1600x900", "1920x1080", "2560x1440") {
+		return errors.New("Preferência de vídeo inválida.")
+	}
+	if s.Console == "series-s" && oneOf(s.Resolution, "1440", "4k") {
+		return errors.New("1440p e 4K precisam de Series X com DLSS desligado.")
+	}
+	if s.Console == "series-x" && s.Resolution == "1080" {
+		return errors.New("A saída 1080p está disponível no perfil Series S.")
 	}
 	if s.Adapter < -1 || s.Adapter > 31 || len(s.Game) > 1000 || strings.ContainsRune(s.Game, 0) {
 		return errors.New("Caminho ou adaptador inválido.")

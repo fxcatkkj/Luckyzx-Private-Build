@@ -11,17 +11,62 @@ if (fragment.has('session')) {
 }
 let state, activePage, step = 0, dirty = false, pending = false, stopped = false;
 let theme = 'iris', toastTimer, logStamp = '', checksStamp = '', stepStamp = '';
-const settingKeys = ['adapter', 'quality', 'console', 'fps'];
-const toggleKeys = ['motion', 'cursor', 'windowed', 'overlay', 'resume', 'repair'];
+const videoDefaults = {quality: 'auto', console: 'auto', resolution: 'auto', texture: 'auto', fps: 30, display: 'borderless', window_size: 'auto'};
+const videoKeys = Object.keys(videoDefaults);
+const toggleKeys = ['motion', 'cursor', 'overlay', 'resume', 'repair'];
 const text = (selector, value) => {
   const element = $(selector);
   if (element.textContent !== String(value)) element.textContent = value;
 };
 const busy = () => state?.job.status === 'running' || state?.session.running;
-const installed = () => state?.installed.luckyzx?.version === state?.version;
+const installed = () => Boolean(state?.installed.luckyzx?.verified && state.installed.luckyzx.version === state.runtime_versions.luckyzx);
 const consoleName = (p) => p.console === 'series-x' ? 'Series X' : 'Series S';
 const statusNames = {ok: 'Conferido', pending: 'Pendente', error: 'Resolver', warning: 'Atenção'};
 const icon = (name) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+
+for (const prefix of ['setup', 'pref']) {
+  const fields = $('#video-options').content.cloneNode(true);
+  for (const select of fields.querySelectorAll('select')) {
+    select.id = prefix + '-' + select.dataset.setting;
+    select.addEventListener('change', () => {
+      dirty = true;
+      updateVideoFields(prefix);
+    });
+  }
+  $('#' + prefix + '-video').append(fields);
+}
+
+function updateVideoFields(prefix) {
+  const console = $('#' + prefix + '-console');
+  const resolution = $('#' + prefix + '-resolution');
+  for (const option of resolution.options) {
+    option.disabled = (console.value === 'series-s' && ['1440', '4k'].includes(option.value)) ||
+      (console.value === 'series-x' && option.value === '1080');
+  }
+  if (resolution.selectedOptions[0]?.disabled) resolution.value = 'auto';
+  const size = $('#' + prefix + '-window_size');
+  size.disabled = $('#' + prefix + '-display').value !== 'windowed';
+}
+
+function setVideo(prefix, settings) {
+  for (const key of videoKeys) {
+    const value = key === 'fps' ? (settings.fps ?? videoDefaults.fps) : (settings[key] || videoDefaults[key]);
+    $('#' + prefix + '-' + key).value = String(value);
+  }
+  if (!settings.display && settings.windowed) $('#' + prefix + '-display').value = 'windowed';
+  updateVideoFields(prefix);
+}
+
+function readVideo(prefix) {
+  return Object.fromEntries(videoKeys.map(key => {
+    const value = $('#' + prefix + '-' + key).value;
+    return [key, key === 'fps' ? Number(value) : value];
+  }));
+}
+
+function elapsed(seconds) {
+  return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+}
 
 async function api(name, data) {
   const response = await fetch('/api/' + name, {
@@ -90,7 +135,9 @@ function hydrate(settings) {
   if (settings.adapter >= 0 && ![...picker.options].some(option => option.value === String(settings.adapter))) {
     picker.add(new Option('Adaptador indisponível · ' + settings.adapter, settings.adapter));
   }
-  for (const key of settingKeys) $('#pref-' + key).value = String(settings[key]);
+  $('#pref-adapter').value = String(settings.adapter);
+  setVideo('pref', settings);
+  setVideo('setup', settings);
   for (const key of toggleKeys) $('#pref-' + key).checked = settings[key];
   themeTo(settings.theme);
   document.documentElement.classList.toggle('no-motion', !settings.motion);
@@ -128,7 +175,7 @@ function render(s) {
   text('#rail-gpu', name);
   text('#rail-memory', memory);
   text('#lib-gpu', name);
-  text('#lib-profile', consoleName(p) + ' · ' + p.fps + ' FPS alvo');
+  text('#lib-profile', consoleName(p) + ' · ' + (p.fps ? p.fps + ' FPS máx.' : 'Sem limitador'));
   text('#lib-memory', h.ram_gb ? h.available_gb.toFixed(1) + ' GB de ' + h.ram_gb.toFixed(1) + ' GB' : '—');
   text('#hero-status', s.session.running ? 'Em jogo' : installed() ? 'Build instalada' : 'Instalação pendente');
   const playButton = $('#play');
@@ -137,17 +184,27 @@ function render(s) {
     playButton.innerHTML = icon(s.session.running ? 'stop' : 'play') + '<span>' + playLabel + '</span>';
   }
   text('#setup-gpu', name);
-  text('#setup-console', consoleName(p) + ' · RT desligado');
+  text('#setup-profile-value', consoleName(p) + ' · ' + (p.resolution === '4k' ? '4K' : p.resolution + 'p'));
   text('#setup-workers', p.jobs + (p.jobs === 1 ? ' tarefa por vez' : ' tarefas em paralelo'));
   text('#setup-profile-note', p.reason);
   text('#version', 'Luckyzx ' + s.version);
   text('#footer-status', busy() ? 'Trabalho em andamento' : j.status === 'error' ? 'Uma etapa precisa de atenção' : 'Serviço local ativo');
 
-  const progress = Math.round(Math.max(0, Math.min(100, j.progress || 0)));
-  text('#job-percent', progress + '%');
+  const index = j.steps?.findIndex(item => item.id === j.stage) ?? -1;
+  const stageCount = j.steps?.length || 0;
+  const complete = j.status === 'complete';
+  const running = j.status === 'running' && !s.session.running;
+  const known = complete || j.total > 0;
+  const progress = complete ? 100 : known ? Math.floor(Math.max(0, Math.min(100, j.done / j.total * 100))) : 0;
+  text('#job-percent', known ? progress + '%' : index >= 0 ? (index + 1) + '/' + stageCount : '—');
+  text('#job-stage-label', complete ? 'Etapas concluídas' : index >= 0 ? j.steps[index].label + (known ? ' · ' + j.done + ' de ' + j.total : '') : 'Preparação');
+  text('#job-elapsed', j.started ? elapsed(j.elapsed || 0) + ' decorrido' : '');
   $('#job-bar').style.width = progress + '%';
-  $('.progress').setAttribute('aria-valuenow', progress);
-  $('.progress').classList.toggle('working', j.status === 'running');
+  const bar = $('.progress');
+  bar.hidden = !known && !running;
+  if (known) bar.setAttribute('aria-valuenow', progress);
+  else bar.removeAttribute('aria-valuenow');
+  bar.classList.toggle('indeterminate', running && !known);
   const jobLabels = {complete: ['Concluído', 'Instalação pronta'], error: ['Atenção', 'Uma etapa precisa de atenção'],
     paused: ['Pausado', 'Progresso preservado'], interrupted: ['Interrompido', 'Retome a preparação'],
     running: ['Em andamento', s.session.running ? 'Sessão em andamento' : 'Preparando sua build']};
@@ -165,6 +222,9 @@ function render(s) {
       const li = document.createElement('li');
       const badge = document.createElement('i');
       badge.className = item.status;
+      badge.innerHTML = item.status === 'done' ? icon('check') : '';
+      li.className = item.status;
+      if (item.status === 'running') li.setAttribute('aria-current', 'step');
       li.append(badge, document.createTextNode(item.label));
       list.append(li);
     }
@@ -200,9 +260,21 @@ function renderLogs(force = false) {
     const bottom = target.scrollHeight - target.scrollTop - target.clientHeight < 48;
     target.replaceChildren();
     if (!items.length) row(target, 'empty', [['p', 'Sem mensagens nesta visualização.']]);
-    for (const item of items) row(target, 'log-line ' + item.level, [['time', item.time], ['span', item.text]]);
+    for (const item of items) {
+      if (!item.text.trim()) continue;
+      const message = id === 'install-log' ? compactLog(item.text) : item.text;
+      row(target, 'log-line ' + item.level, [['time', item.time], ['span', message]]);
+    }
     if (bottom) target.scrollTop = target.scrollHeight;
   }
+}
+
+function compactLog(message) {
+  const compiling = message.match(/^\s*Compiling\s+(\S+)\s+(v\S+)/);
+  if (compiling) return 'Compilando ' + compiling[1].replace(/^darner(?:-|$)/, 'Luckyzx ') + ' ' + compiling[2];
+  const shaders = message.match(/^(\d+) shaders in the cache/);
+  if (shaders) return Number(shaders[1]).toLocaleString('pt-BR') + ' shaders no cache';
+  return message;
 }
 
 let polling = false;
@@ -283,8 +355,15 @@ $('#check-path').onclick = () => task(async () => {
   }
 });
 $('#setup-back').onclick = $('#change-path').onclick = () => stage(0);
+$('#recommended').onclick = () => {
+  setVideo('setup', videoDefaults);
+  dirty = true;
+  toast('Perfil recomendado selecionado.');
+};
 $('#prepare').onclick = () => task(async () => {
-  await api('settings', {...state.settings, install_tools: true, precompile: $('#setup-precompile').checked});
+  const settings = {...state.settings, ...readVideo('setup'), install_tools: true, precompile: $('#setup-precompile').checked};
+  await api('settings', settings);
+  dirty = false;
   await prepare('install');
 });
 $('#play').onclick = () => task(play);
@@ -322,8 +401,7 @@ all('.theme').forEach((button) => button.onclick = () => { dirty = true; themeTo
 all('#page-preferences input, #page-preferences select').forEach((input) => input.oninput = () => { dirty = true; });
 $('#pref-motion').oninput = (event) => { dirty = true; document.documentElement.classList.toggle('no-motion', !event.target.checked); };
 $('#save').onclick = () => task(async () => {
-  const settings = {...state.settings, theme};
-  for (const key of settingKeys) settings[key] = ['adapter', 'fps'].includes(key) ? Number($('#pref-' + key).value) : $('#pref-' + key).value;
+  const settings = {...state.settings, ...readVideo('pref'), theme, adapter: Number($('#pref-adapter').value)};
   for (const key of toggleKeys) settings[key] = $('#pref-' + key).checked;
   await api('settings', settings);
   dirty = false;
@@ -333,9 +411,30 @@ $('#save').onclick = () => task(async () => {
 const cursor = $('#cursor');
 const root = document.documentElement;
 const nativePointer = 'select, textarea, input:not([type="checkbox"]), dialog, [contenteditable="true"]';
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let pointerX = 0, pointerY = 0, cursorX = 0, cursorY = 0, cursorFrame = 0, lastFrame = 0;
+function drawCursor() {
+  cursor.style.setProperty('--x', cursorX + 'px');
+  cursor.style.setProperty('--y', cursorY + 'px');
+}
+function followPointer(now) {
+  cursorFrame = 0;
+  const factor = 1 - Math.exp(-Math.min(34, now - lastFrame) / 25);
+  lastFrame = now;
+  cursorX += (pointerX - cursorX) * factor;
+  cursorY += (pointerY - cursorY) * factor;
+  if (Math.hypot(pointerX - cursorX, pointerY - cursorY) > .5) {
+    cursorFrame = requestAnimationFrame(followPointer);
+  } else {
+    [cursorX, cursorY] = [pointerX, pointerY];
+  }
+  drawCursor();
+}
 function hideCursor() {
   root.classList.remove('custom-cursor');
-  cursor.classList.remove('pressed');
+  cursor.classList.remove('pressed', 'over');
+  cancelAnimationFrame(cursorFrame);
+  cursorFrame = 0;
 }
 $('#pref-cursor').addEventListener('change', hideCursor);
 document.addEventListener('pointermove', (event) => {
@@ -344,8 +443,17 @@ document.addEventListener('pointermove', (event) => {
     hideCursor();
     return;
   }
-  cursor.style.setProperty('--x', event.clientX + 'px');
-  cursor.style.setProperty('--y', event.clientY + 'px');
+  pointerX = event.clientX;
+  pointerY = event.clientY;
+  if (!root.classList.contains('custom-cursor') || reducedMotion.matches || root.classList.contains('no-motion')) {
+    cancelAnimationFrame(cursorFrame);
+    cursorFrame = 0;
+    [cursorX, cursorY] = [pointerX, pointerY];
+    drawCursor();
+  } else if (!cursorFrame) {
+    lastFrame = performance.now();
+    cursorFrame = requestAnimationFrame(followPointer);
+  }
   cursor.classList.toggle('over', !!event.target.closest('button:enabled, a[href], label:has(input:enabled), input:enabled'));
   root.classList.add('custom-cursor');
 }, {passive: true});

@@ -54,7 +54,7 @@
   <div class="rail-bottom"><div class="system-card"><span class="indicator"></span><div><strong id="rail-gpu">Detectando GPU</strong><small id="rail-memory">Consultando o computador</small></div></div><button id="shutdown" class="icon-button" aria-label="Encerrar serviço" title="Encerrar serviço"><svg><use href="#i-power"/></svg></button></div>
 </aside>
 <div class="workspace">
-<header class="topbar"><span id="page-name">Instalação</span><div><span class="local"><i class="indicator"></i> Local</span><button class="icon-button" data-page="preferences" title="Preferências" aria-label="Preferências"><svg><use href="#i-tune"/></svg></button></div></header>
+<header class="topbar"><span class="breadcrumb">Luckyzx <span aria-hidden="true">/</span> <strong id="page-name">Instalação</strong></span><div><span class="local"><i class="indicator"></i> Serviço local</span><button class="icon-button" data-page="preferences" title="Preferências" aria-label="Preferências"><svg><use href="#i-tune"/></svg></button></div></header>
 <div id="demo" class="banner" hidden>Prévia · hardware de exemplo e execução desativada</div>
 <div id="connection" class="banner error" hidden>Conexão local interrompida. Abra o executável para reconectar.</div>
 <main id="content" tabindex="-1">
@@ -74,27 +74,30 @@
   <div class="heading"><div><h1>Instalação</h1><p>Selecione sua cópia e prepare a Luckyzx Private Build.</p></div></div>
   <ol class="stepper" aria-label="Etapas">
     <li data-step="0"><span>1</span>Seu jogo</li>
-    <li data-step="1"><span>2</span>Seu computador</li>
+    <li data-step="1"><span>2</span>Perfil de vídeo</li>
     <li data-step="2"><span>3</span>Preparação</li>
   </ol>
   <article class="card setup-card" data-stage="0"><div class="stage-label"><svg><use href="#i-folder"/></svg></div><h2>Onde está o jogo?</h2><p>Selecione a pasta que contém <code>game_scarlett_master.exe</code>.</p>
     <label for="game-path">Pasta ou executável</label><div class="input-row"><input id="game-path" placeholder="D:\Jogos\Minha cópia" autocomplete="off" spellcheck="false"><button id="browse" class="button secondary"><svg><use href="#i-folder"/></svg> Procurar</button></div>
     <p class="feedback" id="path-feedback" role="status"></p><div class="actions end"><button id="check-path" class="button primary">Conferir e continuar <svg><use href="#i-arrow"/></svg></button></div>
   </article>
-  <article class="card setup-card" data-stage="1" hidden><div class="stage-label"><svg><use href="#i-monitor"/></svg></div><h2>Perfil para o seu PC</h2><p id="setup-profile-note"></p>
-    <div class="setup-profile"><div><span>GPU</span><strong id="setup-gpu">Detectando…</strong></div><div><span>Console</span><strong id="setup-console">—</strong></div><div><span>Preparação</span><strong id="setup-workers">—</strong></div></div>
-    <div class="inline-note">Na primeira preparação, o launcher compila a build localmente. Pode precisar de internet, 35 GB livres e da confirmação do Windows para o Microsoft C++ Build Tools.</div>
-    <label class="toggle"><span><strong>Preparar shaders antes de jogar</strong><small>Reaproveita o cache nas próximas sessões.</small></span><input id="setup-precompile" type="checkbox"></label>
+  <article class="card setup-card" data-stage="1" hidden>
+    <div class="card-top setup-top"><div class="setup-title"><div class="stage-label"><svg><use href="#i-monitor"/></svg></div><h2>Perfil de vídeo</h2></div><button id="recommended" class="button secondary"><svg><use href="#i-spark"/></svg> Usar recomendado</button></div>
+    <p id="setup-profile-note"></p>
+    <div class="setup-profile"><div><span>GPU detectada</span><strong id="setup-gpu">Detectando…</strong></div><div><span>Perfil salvo</span><strong id="setup-profile-value">—</strong></div><div><span>Shaders em paralelo</span><strong id="setup-workers">—</strong></div></div>
+    <div class="video-fields" id="setup-video"></div>
+    <label class="toggle"><span><strong>Preparar shaders antes de jogar</strong><small>Consome tempo na instalação e pode reduzir travadas na primeira sessão.</small></span><input id="setup-precompile" type="checkbox"></label>
     <div class="actions"><button id="setup-back" class="button secondary">Voltar</button><button id="prepare" class="button primary">Preparar instalação <svg><use href="#i-arrow"/></svg></button></div>
   </article>
   <div class="progress-layout" data-stage="2" hidden>
     <article class="card progress-card">
-      <div class="progress-head"><div><span class="pill" id="job-state">Preparação</span><h2 id="job-title">Preparando</h2></div><strong id="job-percent">0%</strong></div>
-      <div class="progress" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="job-bar"></div></div>
+      <div class="progress-head"><div><span class="pill" id="job-state">Preparação</span><h2 id="job-title">Preparando</h2></div><strong id="job-percent">—</strong></div>
+      <div class="progress-meta"><span id="job-stage-label"></span><time id="job-elapsed"></time></div>
+      <div class="progress" role="progressbar" aria-label="Progresso da etapa" aria-valuemin="0" aria-valuemax="100"><div id="job-bar"></div></div>
       <p id="job-detail" role="status"></p><ul class="timeline" id="job-steps"></ul>
       <div class="actions"><button id="change-path" class="button secondary">Rever instalação</button><button id="job-action" class="button primary">Retomar</button></div>
     </article>
-    <article class="card log-card"><div class="card-top"><h2>Atividade recente</h2><button class="icon-button" data-page="activity" aria-label="Ver atividade"><svg><use href="#i-arrow"/></svg></button></div><div id="install-log" class="log"></div></article>
+    <article class="card log-card install-log"><div class="card-top"><h2>Atividade recente</h2><button class="icon-button" data-page="activity" aria-label="Ver atividade"><svg><use href="#i-arrow"/></svg></button></div><div id="install-log" class="log" tabindex="0" aria-label="Eventos da instalação"></div></article>
   </div>
 </section>
 <section class="page" id="page-health" hidden>
@@ -111,18 +114,15 @@
   <div class="heading"><div><h1>Preferências</h1><p>Personalize o painel e o perfil da próxima sessão.</p></div><button id="save" class="button primary"><svg><use href="#i-check"/></svg> Salvar alterações</button></div>
   <div class="preferences">
     <article class="card settings-card"><h2>Aparência</h2><div class="themes" role="group" aria-label="Tema">
-      <button class="theme" data-theme="iris" aria-pressed="true"><i></i>Meia-noite</button>
-      <button class="theme" data-theme="ember" aria-pressed="false"><i></i>Atlântico</button>
+      <button class="theme" data-theme="iris" aria-pressed="true"><i></i>Grafite</button>
+      <button class="theme" data-theme="ember" aria-pressed="false"><i></i>Titânio</button>
       <button class="theme" data-theme="mist" aria-pressed="false"><i></i>Ardósia</button>
-      <button class="theme" data-theme="paper" aria-pressed="false"><i></i>Gelo</button>
+      <button class="theme" data-theme="paper" aria-pressed="false"><i></i>Prata</button>
     </div><label class="toggle"><span><strong>Animações</strong><small>Respeita movimento reduzido do sistema.</small></span><input id="pref-motion" type="checkbox"></label>
     <label class="toggle"><span><strong>Cursor circular</strong></span><input id="pref-cursor" type="checkbox"></label></article>
     <article class="card settings-card"><h2>Jogo</h2>
       <label>Placa de vídeo<select id="pref-adapter"><option value="-1">Automática</option></select></label>
-      <label>Perfil<select id="pref-quality"><option value="auto">Automático</option><option value="low">Leve</option><option value="medium">Equilibrado</option><option value="high">Qualidade</option></select></label>
-      <label>Console<select id="pref-console"><option value="auto">Automático</option><option value="series-s">Series S</option><option value="series-x">Series X</option></select></label>
-      <label>Limite de FPS<select id="pref-fps"><option value="30">30 · recomendado</option><option value="60">60 · experimental</option></select></label>
-      <label class="toggle"><span>Modo janela</span><input id="pref-windowed" type="checkbox"></label>
+      <div class="video-fields" id="pref-video"></div>
       <label class="toggle"><span>Estatísticas em jogo</span><input id="pref-overlay" type="checkbox"></label>
     </article>
     <article class="card settings-card"><h2>Recuperação</h2>
@@ -134,6 +134,15 @@
 </section>
 </main><footer><span id="footer-status">Serviço local ativo</span><span id="version"></span></footer>
 </div></div>
+<template id="video-options">
+  <label>Qualidade gráfica<select data-setting="quality"><option value="auto">Recomendada</option><option value="low">Desempenho</option><option value="medium">Equilibrada</option><option value="high">Qualidade</option></select></label>
+  <label>Texturas<select data-setting="texture"><option value="auto">Automáticas</option><option value="low">Baixas</option><option value="half">Reduzidas</option><option value="medium">Médias</option><option value="high">Altas</option><option value="full">Completas</option></select></label>
+  <label>Console<select data-setting="console"><option value="auto">Automático</option><option value="series-s">Series S</option><option value="series-x">Series X</option></select></label>
+  <label>Resolução de saída<select data-setting="resolution"><option value="auto">Automática</option><option value="1080">1920 × 1080 · Series S</option><option value="1440">2560 × 1440 · Series X</option><option value="4k">3840 × 2160 · Series X</option></select></label>
+  <label>Limite de FPS<select data-setting="fps"><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="120">120 FPS</option><option value="0">Sem limitador</option></select></label>
+  <label>Modo de exibição<select data-setting="display"><option value="borderless">Janela sem bordas</option><option value="windowed">Janela com bordas</option><option value="fullscreen">Tela cheia · preencher monitor</option></select></label>
+  <label>Tamanho máximo da janela<select data-setting="window_size"><option value="auto">Automático</option><option value="1280x720">1280 × 720</option><option value="1600x900">1600 × 900</option><option value="1920x1080">1920 × 1080</option><option value="2560x1440">2560 × 1440</option></select></label>
+</template>
 <div class="toast" id="toast" role="status"></div>
 <dialog id="dialog"><form method="dialog"><h2 id="dialog-title"></h2><p id="dialog-text"></p><div class="actions end"><button class="button secondary" value="cancel">Cancelar</button><button class="button primary" value="ok">Encerrar</button></div></form></dialog>
 </body></html>

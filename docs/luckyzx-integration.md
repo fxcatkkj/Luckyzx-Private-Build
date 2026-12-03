@@ -62,3 +62,20 @@ de movimento. A suíte Go verifica o perfil AMD/NVIDIA, o isolamento de cache,
 o reparo por hash, as migrações e os limites da API. O núcleo Rust foi testado
 sem arquivos do jogo. A execução em Windows AMD/NVIDIA, resultados de jogo, FPS
 e a assinatura do executável permanecem pendentes de homologação.
+
+## Painel V3.2 e preparação
+
+O painel mantém o snapshot e o recibo do runtime V3.1.1. A atualização reaproveita o
+executável verificado por SHA-256. A ideia segue o fluxo de reaproveitamento de
+build e cache documentado no Longroad. Quando o runtime precisa ser compilado,
+o Cargo usa Thin LTO, múltiplas unidades de código e um limite de tarefas
+calculado pela RAM livre, memória comprometida disponível e CPU. Uma falha
+identificada como falta de memória permite uma nova tentativa serial. O custo
+na primeira instalação ainda depende do PC.
+
+O progresso da preparação distingue etapas, alvos concluídos pelo Cargo,
+shaders no cache e pipelines com total conhecido. Na etapa de vídeo, as
+resoluções disponíveis acompanham o console selecionado. Tela cheia preenche
+o monitor em modo sem bordas. O tamanho máximo se aplica à janela com bordas.
+As opções de texturas controlam as cópias na GPU e as configurações ficam na
+pasta de dados do launcher.

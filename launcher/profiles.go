@@ -10,12 +10,15 @@ import (
 )
 
 type Profile struct {
-	Quality string `json:"quality"`
-	Console string `json:"console"`
-	FPS     int    `json:"fps"`
-	Vendor  string `json:"vendor"`
-	Reason  string `json:"reason"`
-	Jobs    int    `json:"jobs"`
+	Quality    string `json:"quality"`
+	Console    string `json:"console"`
+	FPS        int    `json:"fps"`
+	Resolution string `json:"resolution"`
+	Texture    string `json:"texture"`
+	Display    string `json:"display"`
+	Vendor     string `json:"vendor"`
+	Reason     string `json:"reason"`
+	Jobs       int    `json:"jobs"`
 }
 
 func supportsVendor(_ string, vendor uint32) bool { return vendor == 0x1002 || vendor == 0x10de }
@@ -47,6 +50,30 @@ func resolveProfile(s Settings, h Hardware) Profile {
 		p.Console = "series-s"
 		if p.Quality != "low" && h.RAM >= 30 && vram >= 11500 {
 			p.Console = "series-x"
+		}
+	}
+	if s.Console == "auto" && oneOf(s.Resolution, "1440", "4k") {
+		p.Console = "series-x"
+	}
+	if s.Resolution == "1080" && s.Console == "auto" {
+		p.Console = "series-s"
+	}
+	p.Resolution = s.Resolution
+	if !oneOf(p.Resolution, "1080", "1440", "4k") {
+		p.Resolution = "1080"
+		if p.Console == "series-x" {
+			p.Resolution = "1440"
+		}
+	}
+	p.Texture = s.Texture
+	if p.Texture == "" || p.Texture == "auto" {
+		p.Texture = map[string]string{"low": "half", "medium": "medium", "high": "high"}[p.Quality]
+	}
+	p.Display = s.Display
+	if p.Display == "" {
+		p.Display = "borderless"
+		if s.Windowed {
+			p.Display = "windowed"
 		}
 	}
 	p.Reason = "A seleção usa a GPU e a memória detectadas. RT desligado."
@@ -96,13 +123,32 @@ func runtimeEnv(s Settings, h Hardware, root, data, logfile string) ([]string, P
 	for _, k := range []string{"BVH_BUILDER", "HW_RT", "RT_HARDWARE", "UPDATE_CHECK", "FRAMEGEN", "FSR_FRAMEGEN", "FIRST_START_PRELOAD", "DLSS"} {
 		set(k, "0")
 	}
-	set("FULLSCREEN", bit(!s.Windowed))
+	switch p.Display {
+	case "windowed":
+		set("FULLSCREEN", "0")
+		if !oneOf(s.WindowSize, "", "auto") {
+			set("WINDOW_MAX", s.WindowSize)
+		}
+	case "fullscreen":
+		set("FULLSCREEN", "stretch")
+	default:
+		set("FULLSCREEN", "1")
+	}
+	set("TEXTURE_QUALITY", p.Texture)
 	set("PANEL", bit(s.Overlay))
 	set("PIPELINE_BOOK", "1")
-	set("FRAME_INTERVAL_MS", fmt.Sprintf("%.3f", 1000/float64(p.FPS)))
+	if p.FPS == 0 {
+		// The runtime's native uncapped mode uses its fastest supported clock.
+		set("FRAME_INTERVAL_US", "1000")
+	} else {
+		set("FRAME_INTERVAL_MS", fmt.Sprintf("%.3f", 1000/float64(p.FPS)))
+	}
 	set("LOG", "info")
-	if p.Console == "series-x" {
+	if p.Console == "series-x" && p.Resolution == "1440" {
 		set("NATIVE_1440P", "1")
+	}
+	if p.Console == "series-x" && p.Resolution == "4k" {
+		set("NATIVE_4K", "1")
 	}
 	if logfile != "" {
 		set("LOG_FILE", logfile)

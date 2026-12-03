@@ -87,7 +87,7 @@ func visualBuildCommand(ctx context.Context, source, vs, cargo string, env []str
 	cmd := exec.CommandContext(ctx, executable)
 	cmd.Dir, cmd.Env = source, env
 	hidden(cmd)
-	cmd.SysProcAttr.CmdLine = `"` + executable + `" /d /v:off /s /c "call "%LUCKYZX_VS%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64 && "%LUCKYZX_CARGO%" +1.98.1 build --locked --release -p darner --jobs %LUCKYZX_JOBS%"`
+	cmd.SysProcAttr.CmdLine = `"` + executable + `" /d /v:off /s /c "call "%LUCKYZX_VS%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64 && "%LUCKYZX_CARGO%" +1.98.1 build --locked --release --message-format=json-render-diagnostics -p darner --jobs %LUCKYZX_JOBS%"`
 	return cmd, nil
 }
 

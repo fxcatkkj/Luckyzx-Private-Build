@@ -65,6 +65,59 @@ func TestLegacyPreferencesMigrateWithoutResumingOtherBuild(t *testing.T) {
 	}
 }
 
+func TestVideoOptionsAndCompileBudget(t *testing.T) {
+	s := defaults()
+	s.Resolution, s.Display, s.Texture, s.FPS = "4k", "windowed", "half", 0
+	s.WindowSize = "1280x720"
+	h := Hardware{RAM: 15.9, Available: 5.9, CommitFree: 17, Threads: 36}
+	env, p, err := runtimeEnv(s, h, "runtimes", "data", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := victoryVars(env)
+	if p.Console != "series-x" || vars["DARNER_NATIVE_4K"] != "1" ||
+		vars["DARNER_WINDOW_MAX"] != "1280x720" || vars["DARNER_FULLSCREEN"] != "0" ||
+		vars["DARNER_TEXTURE_QUALITY"] != "half" || vars["DARNER_FRAME_INTERVAL_US"] != "1000" {
+		t.Fatalf("video options did not reach the runtime: %+v", p)
+	}
+	s.Console = "series-s"
+	if s.validate() == nil {
+		t.Fatal("accepted 4K on Series S")
+	}
+	if got := buildJobs(h); got != 2 {
+		t.Fatalf("expected two tasks within the memory budget, got %d", got)
+	}
+	h.CommitFree = 9
+	if got := buildJobs(h); got != 1 {
+		t.Fatalf("expected one task with low commit headroom, got %d", got)
+	}
+}
+
+func TestLauncherUpdateReusesVerifiedV311Runtime(t *testing.T) {
+	a, err := newApp(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := a.runtimeDir(runtimeID)
+	if err = os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	exe := []byte("test fixture; never executed")
+	if err = os.WriteFile(filepath.Join(dir, runtimeExe(runtimeID)), exe, 0600); err != nil {
+		t.Fatal(err)
+	}
+	receipt := BuildReceipt{
+		Commit:  "578e5e78db4b7d13d5b7512c363a848dfdf9ca559f6eb3efecfacf71707746ba",
+		Version: "3.1.1", SHA: bytesSHA(exe), Toolchain: "1.98.1",
+	}
+	if err = atomicJSON(filepath.Join(dir, "build-receipt.json"), receipt); err != nil {
+		t.Fatal(err)
+	}
+	if err = a.ensureBuilt(context.Background(), defaults(), Hardware{}, false); err != nil {
+		t.Fatalf("launcher update forced a runtime rebuild: %v", err)
+	}
+}
+
 func TestIntegrityRepairAndSourceRestore(t *testing.T) {
 	ctx := context.Background()
 	a, e := newApp(t.TempDir())
