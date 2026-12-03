@@ -421,11 +421,18 @@ pub fn count(dir: &Path) -> usize {
 
 /// The key of each pipeline known in `dir`, as the early list has it.
 pub fn keys(dir: &Path) -> Vec<String> {
+    try_keys(dir).unwrap_or_default()
+}
+
+/// Read pipeline keys without hiding storage failures as an empty journal.
+pub fn try_keys(dir: &Path) -> io::Result<Vec<String>> {
     let mut all = Vec::new();
-    if walk_pipelines(dir, |_, e| {
-        all.push(e.get(..16).unwrap_or_default().iter().map(|b| format!("{b:02x}")).collect());
-    }).is_err() { all.clear() }
-    all
+    walk_pipelines(dir, |_, e| {
+        if let Some(key) = e.get(..16) {
+            all.push(key.iter().map(|b| format!("{b:02x}")).collect());
+        }
+    })?;
+    Ok(all)
 }
 
 /// What a driver's cached pipelines depend on besides the title's: the

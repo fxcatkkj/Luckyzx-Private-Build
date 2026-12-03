@@ -80,9 +80,28 @@ fn err(e: windows::core::Error) -> String {
 /// pipelines are the card's that plays.
 /// None: no hardware adapter (the default device is made then).
 pub fn hardware_adapter() -> Option<(IDXGIAdapter1, String, u64)> {
+    let requested_index = std::env::var("DARNER_ADAPTER_INDEX").ok();
+    let requested_index = match requested_index.as_deref() {
+        Some(index) => Some(index.parse::<u32>().ok()?),
+        None => None,
+    };
     // SAFETY: plain DXGI queries.
     unsafe {
         let factory: IDXGIFactory1 = CreateDXGIFactory1().ok()?;
+        if let Some(index) = requested_index {
+            let adapter = factory.EnumAdapters1(index).ok()?;
+            let desc = adapter.GetDesc1().ok()?;
+            if desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 != 0 {
+                return None;
+            }
+            let len = desc.Description.iter().position(|&c| c == 0).unwrap_or(desc.Description.len());
+            let name = String::from_utf16_lossy(&desc.Description[..len]);
+            let vendor = std::env::var("DARNER_ADAPTER_VENDOR").ok().and_then(|v| v.parse::<u32>().ok());
+            if vendor != Some(desc.VendorId) || std::env::var("DARNER_ADAPTER").as_deref() != Ok(name.as_str()) {
+                return None;
+            }
+            return Some((adapter, name, desc.DedicatedVideoMemory as u64));
+        }
         let mut all = Vec::new();
         for i in 0.. {
             let Ok(adapter) = factory.EnumAdapters1(i) else { break };
@@ -220,6 +239,9 @@ impl Host {
             } else {
                 if let Some((adapter, ..)) = hardware_adapter() {
                     let _ = D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_12_0, &mut device);
+                }
+                if device.is_none() && std::env::var_os("DARNER_ADAPTER_INDEX").is_some() {
+                    return Err("Selected DXGI adapter unavailable; detect hardware again".to_owned());
                 }
                 if device.is_none() {
                     D3D12CreateDevice(None, D3D_FEATURE_LEVEL_12_0, &mut device).map_err(err)?;
