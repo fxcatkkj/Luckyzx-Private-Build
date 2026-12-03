@@ -959,6 +959,9 @@ fn game_adapter() -> Option<(IDXGIAdapter1, String)> {
     if let Some((adapter, name, _)) = darner_shader::emit::host::hardware_adapter() {
         return Some((adapter, name));
     }
+    if std::env::var_os("DARNER_ADAPTER_INDEX").is_some() {
+        return None;
+    }
     // SAFETY: plain DXGI queries.
     unsafe {
         let factory: IDXGIFactory1 = CreateDXGIFactory1().ok()?;
@@ -1015,6 +1018,9 @@ pub fn highest_shader_model() -> Option<(u32, u32)> {
         // As the title's device (`host::create`): on the first adapter where
         // the card takes none.
         let _ = D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_11_0, &mut device);
+        if device.is_none() && std::env::var_os("DARNER_ADAPTER_INDEX").is_some() {
+            return None;
+        }
         if device.is_none() {
             let fallback = CreateDXGIFactory1::<IDXGIFactory1>().ok()?.EnumAdapters1(0).ok()?;
             D3D12CreateDevice(&fallback, D3D_FEATURE_LEVEL_11_0, &mut device).ok()?;

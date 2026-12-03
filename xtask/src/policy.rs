@@ -173,7 +173,11 @@ pub fn check(path: &str, content: &[u8]) -> Vec<String> {
     let name = path.rsplit('/').next().unwrap_or(path);
     let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
     // The launcher ships the root bindings.ini as its default key bindings.
-    let allowed = path == "bindings.ini"
+    // Luckyzx's local panel is source text only. Keep game material and generated
+    // archives subject to the same content checks and repository rules.
+    let launcher_source = path.starts_with("launcher/")
+        && (name == "go.mod" || ext.as_deref().is_some_and(|e| ["go", "html", "css", "js", "svg"].contains(&e)));
+    let allowed = launcher_source || path == "bindings.ini"
         || ALLOWED_NAMES.contains(&name)
         || ext
             .as_deref()

@@ -2079,6 +2079,9 @@ fn create() -> anyhow::Result<Host> {
             {
                 tracing::info!(adapter = %name, own_memory_mb = own >> 20, "host device on the card the monitor is on, else the one with the most memory of its own (DARNER_ADAPTER names another)");
             }
+            if device.is_none() && std::env::var_os("DARNER_ADAPTER_INDEX").is_some() {
+                anyhow::bail!("Selected DXGI adapter unavailable; detect hardware again");
+            }
             if device.is_none() {
                 D3D12CreateDevice(None, D3D_FEATURE_LEVEL_12_0, &mut device)
                     .context("D3D12CreateDevice(default adapter, FL 12_0, ID3D12Device)")?;

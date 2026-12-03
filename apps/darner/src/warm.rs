@@ -136,6 +136,11 @@ pub fn run(jobs: Option<usize>, limit: Option<usize>, again: bool, used: bool, t
     let began = Instant::now();
     // (A first preload on a PC no run has written pipelines down on yet: none known.)
     std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    let keys = known::try_keys(&dir).with_context(|| format!("reading pipelines in {}", dir.display()))?;
+    if keys.is_empty() {
+        println!("Pipeline warm-up deferred: no pipelines recorded yet. Play once to populate the cache.");
+        return Ok(());
+    }
     darner_hle::known_pipelines::use_translations(dir.with_file_name("shaders"));
     // The driver keeps what is made here by program path and card: made by
     // another copy of this program, or on the other card of a PC with two, a
@@ -160,7 +165,6 @@ pub fn run(jobs: Option<usize>, limit: Option<usize>, again: bool, used: bool, t
     }
     let done_file = dir.join("warm-done.txt");
     let bad_file = dir.join("warm-bad.txt");
-    let keys = known::keys(&dir);
     let listed = std::fs::read_to_string(&done_file).unwrap_or_default();
     // A shared mark means "stored in the library": without the library's file it is not trusted.
     let library_dir = library_folder(&dir, std::env::var_os("DARNER_LIBRARY_DIR"));
@@ -205,12 +209,20 @@ pub fn run(jobs: Option<usize>, limit: Option<usize>, again: bool, used: bool, t
         all.len()
     );
     let total = all.len();
+    if total == 0 {
+        println!("No additional pipelines to warm.");
+        return Ok(());
+    }
     let state = Mutex::new((Vec::<f64>::new(), 0usize, 0usize));
-    let done_out = Mutex::new(std::fs::OpenOptions::new().create(true).append(true).open(&done_file)?);
+    let open_journal = |path: &Path| {
+        std::fs::OpenOptions::new().create(true).append(true).open(path)
+            .with_context(|| format!("opening pipeline journal {}", path.display()))
+    };
+    let done_out = Mutex::new(open_journal(&done_file)?);
     // (Read back by the runs: these are made beside the others, not before.)
     let made = Mutex::new(Vec::<usize>::new());
-    let slow_out = Mutex::new(std::fs::OpenOptions::new().create(true).append(true).open(dir.join("slow-pipelines.txt"))?);
-    let bad_out = Mutex::new(std::fs::OpenOptions::new().create(true).append(true).open(&bad_file)?);
+    let slow_out = Mutex::new(open_journal(&dir.join("slow-pipelines.txt"))?);
+    let bad_out = Mutex::new(open_journal(&bad_file)?);
     // Rounds: a pass leaves out the pipelines of a process that ended before it
     // answered for all of them (or never started), and the preload that comes
     // after made them (discussion #3217: "I had to run the precompilation 2-3
