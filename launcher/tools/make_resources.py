@@ -55,7 +55,20 @@ fixed = struct.pack('<13I', 0xfeef04bd, 0x10000, *version_words, *version_words,
 strings={'CompanyName':'Luckyzx','FileDescription':'Luckyzx Private Build','FileVersion':release,'InternalName':'Luckyzx Launcher','OriginalFilename':'Luckyzx Launcher.exe','ProductName':'Luckyzx Private Build','ProductVersion':release,'LegalCopyright':'Luckyzx integration · GPL-3.0'}
 values=b''.join(pad(block(k,wide(v),text=True)) for k,v in strings.items())
 version=block('VS_VERSION_INFO',fixed,pad(block('StringFileInfo',children=block('040904b0',children=values,text=True),text=True))+block('VarFileInfo',children=block('Translation',struct.pack('<HH',0x409,1200)),text=True))
-resources={3:{i+1:b for i,(_,b) in enumerate(icons)},14:{1:group},16:{1:version},24:{1:manifest}}
+# Use the same seven images for the launched game window and the Explorer icon.
+media = ROOT / 'web/media'
+media.mkdir(exist_ok=True)
+directory = bytearray(struct.pack('<HHH', 0, 1, len(icons)))
+offset = 6 + 16 * len(icons)
+for size, png in icons:
+    directory.extend(struct.pack('<BBBBHHII', size % 256, size % 256, 0, 0, 1, 32, len(png), offset))
+    offset += len(png)
+(media / 'lucky.ico').write_bytes(directory + b''.join(png for _, png in icons))
+game_strings = dict(strings, FileDescription='Lucky Build', ProductName='Lucky Build',
+                    InternalName='Lucky Build', OriginalFilename='Lucky Build.exe')
+game_values = b''.join(pad(block(k,wide(v),text=True)) for k,v in game_strings.items())
+game_version = block('VS_VERSION_INFO',fixed,pad(block('StringFileInfo',children=block('040904b0',children=game_values,text=True),text=True))+block('VarFileInfo',children=block('Translation',struct.pack('<HH',0x409,1200)),text=True))
+resources={10:{100:game_version},3:{i+1:b for i,(_,b) in enumerate(icons)},14:{1:group},16:{1:version},24:{1:manifest}}
 data=bytearray();relocs=[]
 def reserve(n):off=len(data);data.extend(b'\0'*n);return off
 def directory(items):

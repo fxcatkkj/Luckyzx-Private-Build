@@ -31,9 +31,9 @@ etapas e do hardware. Revise caminhos locais antes de compartilhar.
 
 ## Compilação e distribuição
 
-Em um clone deste repositório, execute `python launcher/tools/prepare.py` para
-montar a fonte e o SDK Agility 1.620.2 fixado. O script verifica o SHA-256 do
-pacote NuGet original. Os ZIPs para distribuição já incluem os arquivos gerados.
+Em um clone, o script de compilação gera os recursos de marca, empacota a fonte e
+confere o SHA-256 do SDK Agility 1.620.2. O ZIP da fonte já inclui os pacotes,
+a faixa de áudio e o avatar usados na versão distribuída.
 No Windows x64, instale Go 1.23 ou superior e Python 3 com Pillow
 (`python -m pip install Pillow`). Execute `launcher\Build.cmd`.
 O script gera o ícone do executável a partir do mesmo SVG usado no painel

@@ -16,10 +16,11 @@ const videoKeys = Object.keys(videoDefaults);
 const toggleKeys = ['motion', 'cursor', 'overlay', 'resume', 'repair'];
 const text = (selector, value) => {
   const element = $(selector);
-  if (element.textContent !== String(value)) element.textContent = value;
+  const display = tr(value);
+  if (element.textContent !== display) element.textContent = display;
 };
 const busy = () => state?.job.status === 'running' || state?.session.running;
-const installed = () => Boolean(state?.installed.luckyzx?.verified && state.installed.luckyzx.version === state.runtime_versions.luckyzx);
+const installed = () => Boolean(state?.settings.game && state.installed.luckyzx?.time && state.installed.luckyzx.version === state.runtime_versions.luckyzx);
 const consoleName = (p) => p.console === 'series-x' ? 'Series X' : 'Series S';
 const statusNames = {ok: 'Conferido', pending: 'Pendente', error: 'Resolver', warning: 'Atenção'};
 const icon = (name) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
@@ -86,7 +87,7 @@ async function api(name, data) {
 
 function toast(message, error = false) {
   const box = $('#toast');
-  box.textContent = message;
+  box.textContent = tr(message);
   box.classList.toggle('error', error);
   box.classList.add('shown');
   clearTimeout(toastTimer);
@@ -103,10 +104,11 @@ function route(page, focus = false) {
     else button.removeAttribute('aria-current');
   });
   text('#page-name', pages[page]);
-  document.title = 'Luckyzx Private Build | ' + pages[page];
+  document.title = 'Luckyzx Private Build | ' + tr(pages[page]);
   history.replaceState(null, '', '#' + page);
   window.scrollTo(0, 0);
   renderLogs();
+  updateDock();
   if (focus) $('#content').focus({preventScroll: true});
 }
 
@@ -132,7 +134,7 @@ function hydrate(settings) {
   $('#game-path').value = settings.game || '';
   $('#setup-precompile').checked = settings.precompile;
   const picker = $('#pref-adapter');
-  picker.replaceChildren(new Option('Automática', '-1'));
+  picker.replaceChildren(new Option(tr('Automática'), '-1'));
   for (const adapter of state.hardware.adapters || []) picker.add(new Option(adapter.name, adapter.index));
   if (settings.adapter >= 0 && ![...picker.options].some(option => option.value === String(settings.adapter))) {
     picker.add(new Option('Adaptador indisponível · ' + settings.adapter, settings.adapter));
@@ -151,7 +153,7 @@ function row(parent, name, content) {
   div.className = name;
   for (const [tag, value] of content) {
     const node = document.createElement(tag);
-    node.textContent = value;
+    node.textContent = parent === document.getElementById("full-log") || name.startsWith("log-line") ? value : tr(value);
     div.append(node);
   }
   parent.append(div);
@@ -175,16 +177,25 @@ function render(s) {
   $('#demo').hidden = !s.demo;
   const name = h.gpu?.name || (h.detected ? 'GPU não selecionada' : 'Detectando GPU…');
   const memory = h.ram_gb ? h.ram_gb.toFixed(1) + ' GB RAM' + (h.gpu ? ' · ' + (h.gpu.vram_mb/1024).toFixed(1) + ' GB VRAM' : '') : 'Consultando o computador';
+  text('#device-name', name);
+  text('#device-cpu', h.cpu || '—');
+  text('#device-ram', h.ram_gb ? h.available_gb.toFixed(1) + ' / ' + h.ram_gb.toFixed(1) + ' GB' : '—');
+  text('#device-vram', h.gpu ? (h.gpu.vram_mb / 1024).toFixed(1) + ' GB' : '—');
+  text('#device-disk', h.free_disk_gb ? Math.floor(h.free_disk_gb) + ' GB' : '—');
   text('#rail-gpu', name);
   text('#rail-memory', memory);
   text('#lib-gpu', name);
   text('#lib-profile', consoleName(p) + ' · ' + (p.fps ? p.fps + ' FPS máx.' : 'Sem limitador'));
   text('#lib-memory', h.ram_gb ? h.available_gb.toFixed(1) + ' GB de ' + h.ram_gb.toFixed(1) + ' GB' : '—');
   text('#hero-status', s.session.running ? 'Em jogo' : installed() ? 'Build instalada' : 'Instalação pendente');
+  const launchStatus = $('#library-launch-status');
+  launchStatus.hidden = j.kind !== 'play' || s.session.running || !['running', 'error'].includes(j.status);
+  launchStatus.classList.toggle('error', j.status === 'error');
+  if (!launchStatus.hidden) text('#library-launch-status', j.detail || 'Iniciando…');
   const playButton = $('#play');
-  const playLabel = s.session.running ? 'Encerrar sessão' : busy() ? 'Ver preparação' : installed() ? 'Iniciar jogo' : 'Preparar jogo';
-  if (playButton.textContent !== playLabel) {
-    playButton.innerHTML = icon(s.session.running ? 'stop' : 'play') + '<span>' + playLabel + '</span>';
+  const playLabel = s.session.running ? 'Encerrar sessão' : busy() ? (j.kind === 'play' ? 'Iniciando…' : 'Ver preparação') : installed() ? 'Iniciar jogo' : 'Preparar jogo';
+  if (playButton.textContent !== tr(playLabel)) {
+    playButton.innerHTML = icon(s.session.running ? 'stop' : 'play') + '<span>' + tr(playLabel) + '</span>';
   }
   text('#setup-gpu', name);
   text('#setup-profile-value', consoleName(p) + ' · ' + (p.resolution === '4k' ? '4K' : p.resolution + 'p'));
@@ -200,7 +211,7 @@ function render(s) {
   const known = complete || j.total > 0;
   const progress = complete ? 100 : known ? Math.floor(Math.max(0, Math.min(100, j.done / j.total * 100))) : 0;
   text('#job-percent', known ? progress + '%' : index >= 0 ? (index + 1) + '/' + stageCount : '—');
-  text('#job-stage-label', complete ? 'Etapas concluídas' : index >= 0 ? j.steps[index].label + (known ? ' · ' + j.done + ' de ' + j.total : '') : 'Preparação');
+  text('#job-stage-label', complete ? 'Etapas concluídas' : index >= 0 ? tr(j.steps[index].label) + (known ? ' · ' + j.done + ' de ' + j.total : '') : 'Preparação');
   text('#job-elapsed', j.started ? elapsed(j.elapsed || 0) + ' decorrido' : '');
   $('#job-bar').style.width = progress + '%';
   const bar = $('.progress');
@@ -235,7 +246,7 @@ function render(s) {
       badge.innerHTML = item.status === 'done' ? icon('check') : '';
       li.className = item.status;
       if (item.status === 'running') li.setAttribute('aria-current', 'step');
-      li.append(badge, document.createTextNode(item.label));
+      li.append(badge, document.createTextNode(tr(item.label)));
       list.append(li);
     }
     stepStamp = stepKey;
@@ -248,6 +259,7 @@ function render(s) {
     checksStamp = key;
   }
   renderLogs();
+  updateDock();
   controls();
 }
 
@@ -255,6 +267,7 @@ function controls() {
   for (const id of ['browse', 'check-path', 'prepare', 'change-path', 'save', 'repair', 'warm', 'detect']) {
     $('#' + id).disabled = Boolean(pending || busy());
   }
+  $('#play').disabled = pending || (state?.job.status === 'running' && state.job.kind === 'play' && !state.session.running);
   $('#prepare').disabled ||= Boolean(state?.hardware.detected && !state.hardware.gpu);
   $('#job-action').disabled = pending;
 }
@@ -359,10 +372,11 @@ async function play() {
   if (state.session.running) {
     if (await confirmEnd('Encerrar sessão?', 'Salve o progresso no jogo antes de fechar.')) await act('stop');
   } else if (busy()) {
+    if (state.job.kind === 'play') return;
     route('setup');
     stage(2);
   } else if (installed()) {
-    await prepare('play');
+    await act('play');
   } else {
     route('setup', true);
     stage(0);
@@ -453,21 +467,28 @@ const cursor = $('#cursor');
 const root = document.documentElement;
 const nativePointer = 'select, textarea, input:not([type="checkbox"]), dialog, [contenteditable="true"]';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let pointerX = 0, pointerY = 0, cursorX = 0, cursorY = 0, cursorFrame = 0, lastFrame = 0;
+let pointerX = 0, pointerY = 0, cursorX = 0, cursorY = 0, cursorFrame = 0, lastFrame = 0, ringX = 0, ringY = 0;
 function drawCursor() {
+  cursor.style.setProperty('--rx', (ringX - cursorX) + 'px');
+  cursor.style.setProperty('--ry', (ringY - cursorY) + 'px');
   cursor.style.setProperty('--x', cursorX + 'px');
   cursor.style.setProperty('--y', cursorY + 'px');
 }
 function followPointer(now) {
   cursorFrame = 0;
-  const factor = 1 - Math.exp(-Math.min(34, now - lastFrame) / 25);
+  const dt = Math.min(64, now - lastFrame);
+  const factor = 1 - Math.exp(-dt / 38);
+  const trail = 1 - Math.exp(-dt / 116);
   lastFrame = now;
   cursorX += (pointerX - cursorX) * factor;
   cursorY += (pointerY - cursorY) * factor;
-  if (Math.hypot(pointerX - cursorX, pointerY - cursorY) > .5) {
+  ringX += (cursorX - ringX) * trail;
+  ringY += (cursorY - ringY) * trail;
+  if (Math.max(Math.hypot(pointerX - cursorX, pointerY - cursorY), Math.hypot(pointerX - ringX, pointerY - ringY)) > .4) {
     cursorFrame = requestAnimationFrame(followPointer);
   } else {
-    [cursorX, cursorY] = [pointerX, pointerY];
+    cursorX = ringX = pointerX;
+    cursorY = ringY = pointerY;
   }
   drawCursor();
 }
@@ -489,7 +510,8 @@ document.addEventListener('pointermove', (event) => {
   if (!root.classList.contains('custom-cursor') || reducedMotion.matches || root.classList.contains('no-motion')) {
     cancelAnimationFrame(cursorFrame);
     cursorFrame = 0;
-    [cursorX, cursorY] = [pointerX, pointerY];
+    cursorX = ringX = pointerX;
+    cursorY = ringY = pointerY;
     drawCursor();
   } else if (!cursorFrame) {
     lastFrame = performance.now();
@@ -507,7 +529,7 @@ document.addEventListener('pointerup', () => cursor.classList.remove('pressed'))
 for (const event of ['blur', 'keydown', 'pointercancel']) window.addEventListener(event, hideCursor);
 root.addEventListener('pointerleave', hideCursor);
 
-poll();
+captureLabels(document.body);
 let pollTimer;
 function schedulePoll() {
   clearTimeout(pollTimer);
@@ -522,4 +544,4 @@ document.addEventListener('visibilitychange', () => {
   else poll();
   schedulePoll();
 });
-schedulePoll();
+window.addEventListener("DOMContentLoaded", () => { poll(); schedulePoll(); }, {once:true});

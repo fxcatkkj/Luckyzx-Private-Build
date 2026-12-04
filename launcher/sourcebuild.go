@@ -28,7 +28,7 @@ var sourceSpecs = map[string]SourceSpec{
 }
 
 func sourceRuntime(id string) bool { return id == runtimeID }
-func runtimeExe(_ string) string   { return "darner.exe" }
+func runtimeExe(_ string) string   { return "Lucky Build.exe" }
 
 type BuildReceipt struct {
 	Commit    string `json:"commit"`
@@ -131,6 +131,16 @@ func (a *App) ensureBuilt(ctx context.Context, s Settings, h Hardware, repair bo
 	if receipt.Commit == spec.Commit && receipt.Version == runtimeVersions[id] && receipt.SHA != "" && receipt.SHA == hash {
 		a.log("success", "Compilação local já concluída e conferida: "+id)
 		return nil
+	}
+	// Upgrade the verified 3.2.1 compiler output without running Cargo again.
+	legacy := filepath.Join(root, "darner.exe")
+	if receipt.Commit == spec.Commit && receipt.Version == runtimeVersions[id] && receipt.SHA != "" {
+		if err := noLinks(a.data, legacy); err != nil {
+			return err
+		}
+		if oldHash, err := fileSHA(legacy); err == nil && oldHash == receipt.SHA {
+			return a.installGameBinary(legacy, exe, receiptPath, receipt)
+		}
 	}
 	if !repair {
 		return errors.New("O runtime compilado está ausente ou alterado. Use Reparar instalação.")
@@ -251,7 +261,7 @@ func (a *App) ensureBuilt(ctx context.Context, s Settings, h Hardware, repair bo
 	if e != nil {
 		return fmt.Errorf("Compilação de %s interrompida: %w. O progresso foi preservado para uma nova tentativa.", id, e)
 	}
-	built := filepath.Join(target, spec.Profile, runtimeExe(id))
+	built := filepath.Join(target, spec.Profile, "darner.exe")
 	hash, e = fileSHA(built)
 	if e != nil {
 		return e
@@ -265,19 +275,34 @@ func (a *App) ensureBuilt(ctx context.Context, s Settings, h Hardware, repair bo
 			return e
 		}
 	}
+	return a.installGameBinary(built, exe, receiptPath, BuildReceipt{spec.Commit, runtimeVersions[id], hash, "1.98.1"})
+}
+
+func (a *App) installGameBinary(built, exe, receiptPath string, receipt BuildReceipt) error {
+	root := filepath.Dir(exe)
 	temp := filepath.Join(root, ".built-"+strconv.FormatInt(time.Now().UnixNano(), 10)+".exe")
-	if e = copyFile(built, temp); e != nil {
+	defer os.Remove(temp)
+	if e := copyFile(built, temp); e != nil {
 		return e
 	}
-	defer os.Remove(temp)
+	if hash, e := fileSHA(temp); e != nil || hash != receipt.SHA {
+		return errors.New("O binário de origem mudou durante a cópia.")
+	}
+	if e := applyGameResources(temp); e != nil {
+		return fmt.Errorf("Recursos do Lucky Build: %w", e)
+	}
+	hash, e := fileSHA(temp)
+	if e != nil {
+		return e
+	}
 	if e = replaceFile(temp, exe); e != nil {
 		return e
 	}
-	receipt = BuildReceipt{spec.Commit, runtimeVersions[id], hash, "1.98.1"}
+	receipt.SHA = hash
 	if e = atomicJSON(receiptPath, receipt); e != nil {
 		return e
 	}
-	a.log("success", "Compilação concluída e registrada por SHA-256: "+id)
+	a.log("success", "Lucky Build.exe preparado e registrado por SHA-256.")
 	return nil
 }
 
@@ -380,7 +405,7 @@ func (a *App) loggedCommand(cmd *exec.Cmd, name string, cancelTree bool) error {
 			lock.Lock()
 			oom = oom || memoryFailure(line)
 			if strings.Contains(strings.ToLower(line), "error") || strings.Contains(line, "Erro") {
-				tail = append(tail, line[:min(len(line), 400)])
+				tail = append(tail, strings.Clone(line[:min(len(line), 400)]))
 				if len(tail) > 4 {
 					tail = tail[len(tail)-4:]
 				}

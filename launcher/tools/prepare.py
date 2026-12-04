@@ -74,6 +74,7 @@ def main():
     with zipfile.ZipFile(sdk) as original, zipfile.ZipFile(PACKAGES / 'dependencies.zip', 'w') as dependencies:
         write(dependencies, 'D3D12/D3D12Core.dll', original.read('build/native/bin/x64/D3D12Core.dll'))
         write(dependencies, 'LICENSE-Agility.txt', original.read('LICENSE.txt'))
+        write(dependencies, 'lucky.ico', (BASE / 'web/media/lucky.ico').read_bytes())
 
     catalog = {}
     for name in ('luckyzx-source', 'dependencies'):

@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luckyzx Private Build</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
-</head>
+<link rel="stylesheet" href="/style.css"><script src="/language.js" defer></script><script src="/app.js" defer></script>
+<script src="/studio.js" defer></script></head>
 <body>
 <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
@@ -37,11 +37,14 @@
 <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 6v4"/></symbol>
 <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></symbol>
 <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></symbol>
-</defs></svg>
+<symbol id="i-spotify" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M5.8 9c4.2-1.5 8.9-1 12.7 1m-12 2c3.5-1.1 7.8-.9 11 1m-10 2c2.8-.9 5.8-.6 8.3.8" stroke="#131416" stroke-width="1.7"/></symbol>
+<symbol id="i-roblox" viewBox="0 0 24 24"><path d="M5.2.8 23 5.4 18.6 23 .8 18.6zM10 9l-1 4 4 1 1-4z" fill="currentColor" fill-rule="evenodd" stroke="none"/></symbol>
+<symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M19.7 5a18 18 0 0 0-4.4-1.4l-.6 1.2a15 15 0 0 0-5.4 0l-.6-1.2A18 18 0 0 0 4.3 5C1.6 9 .8 13 1.3 17.1a17 17 0 0 0 5.4 2.8l1.1-1.8-1.7-.9.4-.3c3.5 1.6 7.5 1.6 11 0l.4.3-1.7.9 1.1 1.8a17 17 0 0 0 5.4-2.8C23.2 13 22.4 9 19.7 5Z"/><ellipse cx="8.5" cy="12" rx="1.6" ry="2" fill="#131416" stroke="none"/><ellipse cx="15.5" cy="12" rx="1.6" ry="2" fill="#131416" stroke="none"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol></defs></svg>
 <a class="skip" href="#content">Ir para o conteúdo</a>
 <div id="cursor" aria-hidden="true"><span></span></div>
 <div id="boot" class="boot"><img src="/logo.svg" alt="" width="64" height="64"><p id="boot-text">Abrindo o painel local…</p></div>
-<div id="app" class="shell" hidden>
+<div id="app" class="shell" inert hidden>
 <aside class="rail">
   <a class="brand" href="#library" data-page="library"><img src="/logo.svg" width="48" height="48" alt=""><div><strong>Luckyzx</strong><small>Private Build</small></div></a>
   <nav aria-label="Seções">
@@ -51,10 +54,18 @@
     <button data-page="activity"><svg><use href="#i-wave"/></svg>Atividade</button>
     <button data-page="preferences"><svg><use href="#i-tune"/></svg>Preferências</button>
   </nav>
+  <div class="rail-tail"><section class="player" aria-label="Reprodutor de música">
+    <div class="now-playing"><img src="/media/avatar.png" alt="" width="46" height="46"><div><strong>I hate feeling love</strong><small>@retalhariamos</small></div><button id="music-play" type="button" class="icon-button" aria-label="Reproduzir"><svg><use href="#i-play"/></svg></button></div>
+    <div class="track"><time id="music-time">0:00</time><input type="range" id="music-seek" min="0" max="100" step=".1" value="0" aria-label="Posição da música"><time id="music-end">—</time></div>
+    <div class="volume"><svg><use href="#i-volume"/></svg><input id="music-volume" type="range" min="0" max="100" value="24" aria-label="Volume"></div>
+    <audio id="music" preload="none" loop src="/media/audio.mp3"></audio></section>
+    <div class="socials"><a href="https://discord.com/users/1550828119991128135" aria-label="Discord · retalhariamos" target="_blank" rel="noopener noreferrer"><svg><use href="#i-discord"/></svg></a>
+    <a href="https://open.spotify.com/user/31lesjkmdil25ylawu6nd2ab7hza" aria-label="Spotify" target="_blank" rel="noopener noreferrer"><svg><use href="#i-spotify"/></svg></a>
+    <a href="https://www.roblox.com/pt/users/3972525742/profile" aria-label="Roblox" target="_blank" rel="noopener noreferrer"><svg><use href="#i-roblox"/></svg></a></div></div>
   <div class="rail-bottom"><div class="system-card"><span class="indicator"></span><div><strong id="rail-gpu">Detectando GPU</strong><small id="rail-memory">Consultando o computador</small></div></div><button id="shutdown" class="icon-button" aria-label="Encerrar serviço" title="Encerrar serviço"><svg><use href="#i-power"/></svg></button></div>
 </aside>
 <div class="workspace">
-<header class="topbar"><span class="breadcrumb">Luckyzx <span aria-hidden="true">/</span> <strong id="page-name">Instalação</strong></span><div><span class="local"><i class="indicator"></i> Serviço local</span><button class="icon-button" data-page="preferences" title="Preferências" aria-label="Preferências"><svg><use href="#i-tune"/></svg></button></div></header>
+<header class="topbar"><span class="breadcrumb">Luckyzx <span aria-hidden="true">/</span> <strong id="page-name">Instalação</strong></span><div><button id="language-open" class="language-open" aria-label="Idioma">PT</button><span class="local"><i class="indicator"></i> Serviço local</span><button class="icon-button" data-page="preferences" title="Preferências" aria-label="Preferências"><svg><use href="#i-tune"/></svg></button></div></header>
 <div id="demo" class="banner" hidden>Prévia · hardware de exemplo e execução desativada</div>
 <div id="connection" class="banner error" hidden>Conexão local interrompida. Abra o executável para reconectar.</div>
 <main id="content" tabindex="-1">
@@ -64,6 +75,7 @@
     <div class="hero-content"><span class="pill" id="hero-status">Instalação pendente</span><h2>Grand Theft<br>Auto VI</h2><div class="hero-actions"><button class="button primary" id="play"><svg><use href="#i-play"/></svg>Preparar jogo</button><button class="button secondary" data-page="preferences"><svg><use href="#i-tune"/></svg> Ajustar perfil</button></div></div>
     <img class="hero-mark" src="/logo.svg" alt="">
   </article>
+  <p class="banner" id="library-launch-status" role="status" hidden></p>
   <div class="metrics">
     <article class="card"><div class="metric-icon"><svg><use href="#i-gpu"/></svg></div><div><span>Placa de vídeo</span><strong id="lib-gpu">—</strong></div></article>
     <article class="card"><div class="metric-icon"><svg><use href="#i-tune"/></svg></div><div><span>Perfil efetivo</span><strong id="lib-profile">—</strong></div></article>
@@ -77,10 +89,11 @@
     <li data-step="1"><span>2</span>Perfil de vídeo</li>
     <li data-step="2"><span>3</span>Preparação</li>
   </ol>
-  <article class="card setup-card" data-stage="0"><div class="stage-label"><svg><use href="#i-folder"/></svg></div><h2>Onde está o jogo?</h2><p>Selecione a pasta que contém <code>game_scarlett_master.exe</code>.</p>
+  <div class="start-layout" data-stage="0"><article class="card setup-card"><div class="stage-label"><svg><use href="#i-folder"/></svg></div><h2>Onde está o jogo?</h2><p>Selecione a pasta que contém <code>game_scarlett_master.exe</code>.</p>
     <label for="game-path">Pasta ou executável</label><div class="input-row"><input id="game-path" placeholder="D:\Jogos\Minha cópia" autocomplete="off" spellcheck="false"><button id="browse" class="button secondary"><svg><use href="#i-folder"/></svg> Procurar</button></div>
     <p class="feedback" id="path-feedback" role="status"></p><div class="actions end"><button id="check-path" class="button primary">Conferir e continuar <svg><use href="#i-arrow"/></svg></button></div>
   </article>
+  <article class="card device-card"><div class="card-top"><h2>Seu computador</h2><svg><use href="#i-chip"/></svg></div><strong id="device-name">—</strong><p id="device-cpu">—</p><dl><div><dt>RAM disponível</dt><dd id="device-ram">—</dd></div><div><dt>VRAM dedicada</dt><dd id="device-vram">—</dd></div><div><dt>Disco livre</dt><dd id="device-disk">—</dd></div></dl></article></div>
   <article class="card setup-card" data-stage="1" hidden>
     <div class="card-top setup-top"><div class="setup-title"><div class="stage-label"><svg><use href="#i-monitor"/></svg></div><h2>Perfil de vídeo</h2></div><button id="recommended" class="button secondary"><svg><use href="#i-spark"/></svg> Usar recomendado</button></div>
     <p id="setup-profile-note"></p>
@@ -132,8 +145,9 @@
     </article>
   </div>
 </section>
-</main><footer><span id="footer-status">Serviço local ativo</span><span id="version"></span></footer>
+</main><div class="job-dock" id="job-dock" inert><button id="dock-open" type="button"><span class="dock-icon"><svg><use href="#i-download"/></svg></span><span class="dock-body"><strong id="dock-stage">Preparação</strong><span class="progress" id="dock-bar"><span></span></span></span><b id="dock-count"></b><svg><use href="#i-chevron"/></svg></button></div><footer><span id="footer-status">Serviço local ativo</span><span id="version"></span></footer>
 </div></div>
+<dialog class="entry" id="entry" aria-labelledby="entry-heading"><form method="dialog" class="entry-card"><img src="/logo.svg" width="76" height="76" alt=""><p>Luckyzx Private Build</p><h1 id="entry-heading">Escolha seu idioma</h1><div class="languages"><button value="pt-BR" lang="pt-BR">Português <small>Brasil</small></button><button value="en" lang="en">English <small>United States</small></button></div></form></dialog>
 <template id="video-options">
   <label>Qualidade gráfica<select data-setting="quality"><option value="auto">Recomendada</option><option value="low">Desempenho</option><option value="medium">Equilibrada</option><option value="high">Qualidade</option></select></label>
   <label>Texturas<select data-setting="texture"><option value="auto">Automáticas</option><option value="low">Baixas</option><option value="half">Reduzidas</option><option value="medium">Médias</option><option value="high">Altas</option><option value="full">Completas</option></select></label>

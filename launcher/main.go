@@ -27,7 +27,7 @@ import (
 	"time"
 )
 
-//go:embed web/*.html web/*.css web/*.js web/*.svg profiles/*.json packages/*.zip packages/catalog.json LICENSE
+//go:embed web/*.html web/*.css web/*.js web/*.svg web/media profiles/*.json packages/*.zip packages/catalog.json LICENSE
 var bundled embed.FS
 
 type serviceInfo struct {

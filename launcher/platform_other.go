@@ -59,3 +59,5 @@ func visualBuildCommand(_ context.Context, _, _, _ string, _ []string) (*exec.Cm
 }
 
 func watchGameMemory(_ int, _ func(uint64, uint64)) func() { return func() {} }
+
+func applyGameResources(path string) error { return errors.New("Windows necessário para recursos PE") }

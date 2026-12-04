@@ -300,3 +300,63 @@ func killOwnProcessTreeOnCancel(cmd *exec.Cmd) {
 		return nil
 	}
 }
+
+// Brand the staged copy of our own unsigned Cargo output, preserving all
+// other PE resources. The caller verifies the source and publishes by rename.
+func applyGameResources(path string) error {
+	filename, err := syscall.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	update, _, err := kernel.NewProc("BeginUpdateResourceW").Call(uintptr(unsafe.Pointer(filename)), 0)
+	if update == 0 {
+		return err
+	}
+	end := kernel.NewProc("EndUpdateResourceW")
+	committed := false
+	defer func() {
+		if !committed {
+			end.Call(update, 1)
+		}
+	}()
+	transfer := func(kind, id, destKind, destID uintptr) error {
+		info, _, e := kernel.NewProc("FindResourceW").Call(0, id, kind)
+		if info == 0 {
+			return e
+		}
+		size, _, e := kernel.NewProc("SizeofResource").Call(0, info)
+		if size == 0 {
+			return e
+		}
+		data, _, e := kernel.NewProc("LoadResource").Call(0, info)
+		if data == 0 {
+			return e
+		}
+		bytes, _, e := kernel.NewProc("LockResource").Call(data)
+		if bytes == 0 {
+			return e
+		}
+		ok, _, e := kernel.NewProc("UpdateResourceW").Call(update, destKind, destID, 0x0409, bytes, size)
+		if ok == 0 {
+			return e
+		}
+		return nil
+	}
+	for id := uintptr(1); id <= 7; id++ {
+		if err := transfer(3, id, 3, id); err != nil {
+			return err
+		}
+	}
+	if err := transfer(14, 1, 14, 1); err != nil {
+		return err
+	}
+	if err := transfer(10, 100, 16, 1); err != nil {
+		return err
+	}
+	committed = true // EndUpdateResource consumes the handle on either outcome.
+	ok, _, e := end.Call(update, 0)
+	if ok == 0 {
+		return e
+	}
+	return nil
+}

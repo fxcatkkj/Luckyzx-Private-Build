@@ -28,7 +28,8 @@ func TestProfileUsesSelectedGPUAndSeparatesCaches(t *testing.T) {
 	v := victoryVars(env)
 	if p.Vendor != "AMD" || p.Console != "series-s" || p.Jobs != 2 ||
 		v["DARNER_HW_RT"] != "0" || v["DARNER_ADAPTER_INDEX"] != "0" ||
-		v["DARNER_TEX_PARK_MAX_MB"] != "3072" {
+		v["DARNER_TEX_PARK_MAX_MB"] != "3072" || v["DARNER_UPLOAD_POOL_MB"] != "64" ||
+		v["DARNER_EXACT_POOL_MB"] != "48" || v["DARNER_TRANSLATE_JOBS"] != "1" {
 		t.Fatalf("unexpected AMD profile: %+v", p)
 	}
 	if p := preparationJobs(Hardware{Threads: 36, RAM: 32, Available: 6}); p != 1 {
@@ -43,6 +44,7 @@ func TestProfileUsesSelectedGPUAndSeparatesCaches(t *testing.T) {
 	}
 	n := victoryVars(nvidia)
 	if p.Vendor != "NVIDIA" || p.Console != "series-x" || n["DARNER_HOST_WAVE"] != "32" ||
+		n["DARNER_UPLOAD_POOL_MB"] != "" || n["DARNER_EXACT_POOL_MB"] != "" || n["DARNER_TRANSLATE_JOBS"] != "" ||
 		n["DARNER_CACHE_DIR"] == v["DARNER_CACHE_DIR"] || n["DARNER_DATA_DIR"] != v["DARNER_DATA_DIR"] {
 		t.Fatalf("unexpected NVIDIA profile: %+v", p)
 	}

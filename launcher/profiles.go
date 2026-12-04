@@ -100,6 +100,7 @@ func runtimeEnv(s Settings, h Hardware, root, data, logfile string) ([]string, P
 		}
 		return "0"
 	}
+	set("ICON", filepath.Join(root, "lucky.ico"))
 	set("HOME", filepath.Join(data, "runtime-local", runtimeID))
 	set("CONFIG", filepath.Join(data, "runtime-local", runtimeID, "launcher.toml"))
 	set("GAME_DIR", filepath.Dir(s.Game))
@@ -113,6 +114,12 @@ func runtimeEnv(s Settings, h Hardware, root, data, logfile string) ([]string, P
 		set("ADAPTER_VENDOR", strconv.FormatUint(uint64(g.Vendor), 10))
 		if g.Vendor == 0x10de {
 			set("HOST_WAVE", "32")
+		}
+		if g.Vendor == 0x1002 && h.RAM > 0 && h.RAM <= 17 && g.VRAM > 0 && g.VRAM <= 8500 {
+			// Idle upload buffers are kept per pool; in-flight buffers stay alive.
+			set("UPLOAD_POOL_MB", "64")
+			set("EXACT_POOL_MB", "48")
+			set("TRANSLATE_JOBS", "1")
 		}
 		if g.VRAM <= 8500 || p.Quality == "low" {
 			set("TEX_PARK_MAX_MB", "3072")

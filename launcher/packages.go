@@ -176,7 +176,8 @@ func installOne(ctx context.Context, root, backup string, s sourceFile, repair b
 			return false, nil
 		}
 	}
-	if !repair {
+	newArtwork := s.name == "lucky.ico" && os.IsNotExist(e)
+	if !repair && !newArtwork {
 		return false, fmt.Errorf("Componente ausente ou alterado: %s. Use Reparar instalação.", s.name)
 	}
 	if e := os.MkdirAll(filepath.Dir(target), 0700); e != nil {
