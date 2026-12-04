@@ -191,7 +191,7 @@ function render(s) {
   const launchStatus = $('#library-launch-status');
   launchStatus.hidden = j.kind !== 'play' || s.session.running || !['running', 'error'].includes(j.status);
   launchStatus.classList.toggle('error', j.status === 'error');
-  if (!launchStatus.hidden) text('#library-launch-status', j.detail || 'Iniciando…');
+  if (!launchStatus.hidden) text('#launch-message', j.detail || 'Iniciando…');
   const playButton = $('#play');
   const playLabel = s.session.running ? 'Encerrar sessão' : busy() ? (j.kind === 'play' ? 'Iniciando…' : 'Ver preparação') : installed() ? 'Iniciar jogo' : 'Preparar jogo';
   if (playButton.textContent !== tr(playLabel)) {

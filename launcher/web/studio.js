@@ -3,8 +3,41 @@
 const entry = $('#entry');
 const music = $('#music');
 const musicButton = $('#music-play');
+const volume = $('#music-volume');
+const muteButton = $('#music-mute');
+const seek = $('#music-seek');
 let entered = false;
-music.volume = Number($('#music-volume').value) / 100;
+let audibleVolume = Number(volume.value) / 100;
+music.volume = audibleVolume;
+function fillRange(input) {
+  input.style.setProperty('--played', input.value + '%');
+}
+function updateVolume() {
+  const quiet = music.muted || music.volume === 0;
+  const label = tr(quiet ? 'Ativar som' : 'Silenciar música');
+  muteButton.setAttribute('aria-label', label);
+  muteButton.title = label;
+  muteButton.querySelector('use').setAttribute('href', quiet ? '#i-muted' : '#i-volume');
+  volume.value = quiet ? 0 : Math.round(music.volume * 100);
+  fillRange(volume);
+}
+muteButton.onclick = () => {
+  if (music.volume === 0) {
+    music.volume = audibleVolume;
+    music.muted = false;
+  } else {
+    music.muted = !music.muted;
+  }
+  updateVolume();
+};
+volume.oninput = () => {
+  music.volume = Number(volume.value) / 100;
+  if (music.volume > 0) audibleVolume = music.volume;
+  music.muted = false;
+  updateVolume();
+};
+music.addEventListener('volumechange', updateVolume);
+updateVolume();
 function musicClock(time) {
   return Number.isFinite(time) ? Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0') : '—';
 }
@@ -17,9 +50,10 @@ function updateMusic() {
   $('.player').classList.toggle('playing', !music.paused);
   text('#music-time', musicClock(music.currentTime));
   text('#music-end', musicClock(music.duration));
-  const seek = $('#music-seek');
   seek.disabled = !(music.duration > 0);
   if (!seek.disabled) seek.value = 100 * music.currentTime / music.duration;
+  fillRange(seek);
+  seek.setAttribute('aria-valuetext', musicClock(music.currentTime) + ' / ' + musicClock(music.duration));
 }
 for (const event of ['play','pause','timeupdate','loadedmetadata','error']) music.addEventListener(event, updateMusic);
 musicButton.onclick = () => {
@@ -27,7 +61,7 @@ musicButton.onclick = () => {
   else music.pause();
 };
 $('#music-seek').oninput = e => { if (music.duration > 0) music.currentTime = music.duration * Number(e.target.value) / 100; };
-$('#music-volume').oninput = e => { music.volume = Number(e.target.value) / 100; };
+
 $('.now-playing img').onerror = e => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.svg'; };
 function openEntry() {
   $('#app').inert = true;
@@ -51,6 +85,7 @@ entry.querySelector('form').onsubmit = e => {
     text('#page-name', pages[activePage]);
   }
   updateMusic();
+  updateVolume();
   if (!entered) music.play().catch(updateMusic);
   entered = true;
   entry.close();

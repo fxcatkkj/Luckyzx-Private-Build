@@ -1,1 +1,1 @@
-Os pacotes entregues incluem audio.mp3 e avatar.png neste diretório. São recursos locais opcionais do player.
+A distribuição inclui audio.mp3, avatar.png e cover.jpg como mídia local do painel.

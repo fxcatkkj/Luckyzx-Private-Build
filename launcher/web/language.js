@@ -17,6 +17,9 @@ Idioma|Language
 Serviço local|Local service
 Prévia · hardware de exemplo e execução desativada|Preview · sample hardware, execution disabled
 Conexão local interrompida. Abra o executável para reconectar.|Connection lost. Open the launcher to reconnect.
+Ver atividade|View activity
+Silenciar música|Mute music
+Ativar som|Unmute music
 Gerenciar instalação|Manage installation
 Instalação pendente|Installation pending
 Preparar jogo|Prepare game

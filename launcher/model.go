@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const Version = "3.2.2"
+const Version = "3.2.3"
 const GameExe = "game_scarlett_master.exe"
 
 var gameFiles = []string{GameExe, "shaders.rpf", "common.rpf", "appdata0.rpf", "textures.rpf", "amd_fidelityfx_loader_xbox.dll", "bink2scarlett.dll", "libhttpclient.gdk.dll", "xboxbvhbuilder.dll"}
