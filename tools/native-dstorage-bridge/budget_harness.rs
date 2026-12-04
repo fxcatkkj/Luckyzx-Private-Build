@@ -1,5 +1,5 @@
 use std::{ffi::{c_char,c_void},fs::File,sync::{Arc,Barrier}};
-#[path = "../../crates/darner-hle/src/modules/dstorage/native_dstorage.rs"]
+#[path = "../../crates/luckyzx-hle/src/modules/dstorage/native_dstorage.rs"]
 mod native_dstorage;
 #[link(name="kernel32")]
 unsafe extern "system" {

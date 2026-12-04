@@ -329,7 +329,7 @@ func (a *App) prepare(ctx context.Context, kind string, s Settings) error {
 }
 
 // Advance when the translation output or preparation policy changes.
-const shaderPreparationVersion = "3.1.1"
+const shaderPreparationVersion = "3.2.4"
 
 func preparationStamp(s Settings, h Hardware, vars map[string]string) string {
 	var gameInfo []string

@@ -87,9 +87,9 @@ finished lane now stops requesting bytes.
 Run the SDK-free checks with:
 
 ```powershell
-cargo test -p darner-formats --locked
-cargo test -p darner-hle --locked modules::dstorage::tests -- --test-threads=1
-cargo clippy -p darner-formats --all-targets --locked -- -D warnings
+cargo test -p luckyzx-formats --locked
+cargo test -p luckyzx-hle --locked modules::dstorage::tests -- --test-threads=1
+cargo clippy -p luckyzx-formats --all-targets --locked -- -D warnings
 ```
 
 To reproduce the generated cases, obtain `tests/fixtures/bcpack-standalone.txt`

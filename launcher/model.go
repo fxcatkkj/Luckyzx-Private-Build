@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const Version = "3.2.3"
+const Version = "3.2.4"
 const GameExe = "game_scarlett_master.exe"
 
 var gameFiles = []string{GameExe, "shaders.rpf", "common.rpf", "appdata0.rpf", "textures.rpf", "amd_fidelityfx_loader_xbox.dll", "bink2scarlett.dll", "libhttpclient.gdk.dll", "xboxbvhbuilder.dll"}
@@ -22,7 +22,7 @@ var gameFiles = []string{GameExe, "shaders.rpf", "common.rpf", "appdata0.rpf", "
 const runtimeID = "luckyzx"
 
 // Launcher updates can reuse the verified binary when the embedded source is identical.
-var runtimeVersions = map[string]string{runtimeID: "3.2.1"}
+var runtimeVersions = map[string]string{runtimeID: "3.2.4"}
 
 type Settings struct {
 	InstallTools bool   `json:"install_tools"`

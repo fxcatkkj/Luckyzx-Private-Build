@@ -21,7 +21,7 @@ The pinned toolchain targets MSVC. With `clang`, `lld` and
 
 ```sh
 cargo install --locked cargo-xwin
-cargo xwin build --release --locked -p darner --target x86_64-pc-windows-msvc
+cargo xwin build --release --locked -p luckyzx-build --target x86_64-pc-windows-msvc
 ```
 
 `cargo-xwin` downloads Microsoft's C runtime and Windows SDK, which come under
@@ -421,7 +421,7 @@ Focused checks on Wine 11 / NVIDIA 590.48.1 / RTX 4060 Laptop:
 
 To run the opt-in hardware file-copy regression, set `DARNER_TEST_PAGE_DIR`
 to a writable disk directory visible to the Windows test process, then run
-`cargo test -p darner-gpu --lib file_backed_aliases_preserve_gpu_copies_and_later_cpu_writes -- --ignored --nocapture --test-threads=1`.
+`cargo test -p luckyzx-gpu --lib file_backed_aliases_preserve_gpu_copies_and_later_cpu_writes -- --ignored --nocapture --test-threads=1`.
 The test requires a real D3D12 device rather than silently skipping it.
 These focused results alone do not establish completed world loading,
 correct lighting, controllable gameplay, or sustained frame rate.

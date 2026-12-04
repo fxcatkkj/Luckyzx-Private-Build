@@ -1,7 +1,7 @@
 <p align="center"><img src="launcher/web/logo.svg" width="104" alt="Logo da Luckyzx"></p>
 
-<h1 align="center">Luckyzx Private Build</h1>
-<p align="center">Runtime experimental de Xbox Series X|S para Windows, baseado no Darner.</p>
+<h1 align="center">Luckyzx Build</h1>
+<p align="center">Runtime experimental de Xbox Series X|S para Windows com gráficos Direct3D 12.</p>
 
 <p align="center">
   <a href="#primeira-instalação">Instalação</a> ·
@@ -16,7 +16,7 @@
 3. Selecione **Preparar instalação**. Na primeira vez, reserve 35 GB livres e mantenha a conexão ativa para a compilação local e o download das ferramentas necessárias.
 4. Quando a instalação terminar, abra o jogo pela **Biblioteca**.
 
-Ao atualizar da V3.0, encerre o serviço antigo pelo botão de energia antes de abrir o executável novo. A V3.1 reaproveita a pasta configurada e os saves da Luckyzx e prepara uma nova versão do runtime.
+Ao atualizar, encerre o serviço antigo pelo botão de energia e abra o executável novo. A versão 3.2.4 recompila o runtime local e reaproveita a pasta configurada e os saves.
 
 ## Compatibilidade
 

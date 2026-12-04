@@ -36,7 +36,7 @@ func TestBrandedRuntimeMetadata(t *testing.T) {
 	if ok == 0 {
 		t.Fatal(err)
 	}
-	for key, expected := range map[string]string{"FileDescription": "Lucky Build", "OriginalFilename": "Lucky Build.exe"} {
+	for key, expected := range map[string]string{"FileDescription": "Luckyzx Build", "OriginalFilename": "Luckyzx Build.exe"} {
 		query, _ := syscall.UTF16PtrFromString(`\StringFileInfo\040904b0\` + key)
 		var result *uint16
 		var length uint32

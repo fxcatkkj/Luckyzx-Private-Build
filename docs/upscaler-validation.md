@@ -76,7 +76,7 @@ RTX 5090 (driver 621.24), Ryzen 9 9950X3D, Streamline 2.14.16 / NGX 310.9.16
   was about 9.9–10.0 seconds; first evaluation/model startup is reported separately
   and excluded from those p50s. This change amortizes setup within the probe; it
   does not claim to accelerate NVIDIA's initialization or application rendering.
-- `cargo test -p darner-gpu --lib --locked streamline:: -- --test-threads=1`:
+- `cargo test -p luckyzx-gpu --lib --locked streamline:: -- --test-threads=1`:
   15 passed, including two new checker tests. Scoped all-targets Clippy exited 0
   with existing warnings, none in the new probe modules. Asset policy passed.
 

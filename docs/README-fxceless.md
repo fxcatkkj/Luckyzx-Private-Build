@@ -227,15 +227,15 @@ the Windows paging file size, then retry.
 
 ```powershell
 cargo xtask install-hooks                # asset-policy check on every commit
-copy darner.example.toml darner.toml   # then set your paths (outside the repo)
+copy luckyzx.example.toml darner.toml   # then set your paths (outside the repo)
 cargo test --workspace                   # needs no game data
-cargo run -p darner -- config           # check your paths
+cargo run -p luckyzx-build -- config           # check your paths
 ```
 
 Run the title:
 
 ```powershell
-cargo build --release -p darner
+cargo build --release -p luckyzx-build
 target\release\darner.exe run <game dir>\<the title's exe> --execute
 ```
 
@@ -288,7 +288,7 @@ or a current Windows SDK. Set its path for the test session:
 
 ```powershell
 $env:DARNER_DXIL = 'C:\tools\dxc\bin\x64\dxil.dll'
-cargo test -p darner-shader --lib --locked -- --test-threads=1
+cargo test -p luckyzx-shader --lib --locked -- --test-threads=1
 ```
 
 Without this override, the validator loader selects the newest installed
@@ -301,7 +301,7 @@ the translated shaders do not require it at runtime.
 A release build has no debugging aids. Build them in with
 
 ```powershell
-cargo build --profile diag -p darner --features diagnostics   # target\diag\darner.exe
+cargo build --profile diag -p luckyzx-build --features diagnostics   # target\diag\darner.exe
 ```
 
 The on/off switches below (`...=1`) are off when unset or set to `0`.
@@ -318,8 +318,8 @@ other build it is not read.
 | `DARNER_POKE=<rva>:<byte>,...` | writes a title byte twice a second (a hang watchdog's tick, say) |
 | `DARNER_KEYS=30:Enter,35:X` | presses keys at those seconds, focus or not |
 | `DARNER_KEYS_FROM=world` | `DARNER_KEYS` counts from the world's first frame (500 draws or more), so a route starts at the same place whatever loading took; `DARNER_KEYS_FILE` is not held back |
-| `DARNER_REMOTE=<name>` | opens a 0x2000-byte named page-file mapping (`mmap.mmap(-1, 0x2000, tagname=name)` in Python) through which a tool sets pads at each pad poll, pins title memory at each Present and asks for screenshots; with `DARNER_REMOTE_PATCH=1` as well, it may also replace up to 16 bytes of the title's own code per entry for as long as it keeps raising the block's heartbeat (the original bytes go back when the entry is turned off or the heartbeat stands still for 2 seconds); the block layout is in the module docs of `crates/darner-gpu/src/remote.rs`; from layout version 3 the tool may also write a record of tags (segment, x, y, z, heading, speed, spare) that the benchmark record copies into its rows |
-| `DARNER_BENCH_CSV=<file>` | the benchmark record: one CSV row for every frame the host presents (the title's Present number, frame and Present-call times, the title's time inside Present, the layer's preparing, the card's idle and timed time, draws, dropped draws, pipelines, the texture queue, memory, and the `DARNER_REMOTE` tool's tags), written by a thread of its own; never over an existing file; every column's unit, meaning and source is in the module docs of `crates/darner-gpu/src/bench.rs`. Unset: nothing of it runs |
+| `DARNER_REMOTE=<name>` | opens a 0x2000-byte named page-file mapping (`mmap.mmap(-1, 0x2000, tagname=name)` in Python) through which a tool sets pads at each pad poll, pins title memory at each Present and asks for screenshots; with `DARNER_REMOTE_PATCH=1` as well, it may also replace up to 16 bytes of the title's own code per entry for as long as it keeps raising the block's heartbeat (the original bytes go back when the entry is turned off or the heartbeat stands still for 2 seconds); the block layout is in the module docs of `crates/luckyzx-gpu/src/remote.rs`; from layout version 3 the tool may also write a record of tags (segment, x, y, z, heading, speed, spare) that the benchmark record copies into its rows |
+| `DARNER_BENCH_CSV=<file>` | the benchmark record: one CSV row for every frame the host presents (the title's Present number, frame and Present-call times, the title's time inside Present, the layer's preparing, the card's idle and timed time, draws, dropped draws, pipelines, the texture queue, memory, and the `DARNER_REMOTE` tool's tags), written by a thread of its own; never over an existing file; every column's unit, meaning and source is in the module docs of `crates/luckyzx-gpu/src/bench.rs`. Unset: nothing of it runs |
 | `DARNER_CRASH_SAVE=<rva>:<len>,...` | saves title memory to the cache folder on a crash |
 | `DARNER_CAPTURE=<dir>` | saves presented frames (powers of two, or `DARNER_CAPTURE_FRAMES=<list>`) |
 | `DARNER_CAPTURE_ON_REQUEST=1` | create an empty `next-frame.request` in the capture directory to record one upcoming frame, including its operations and any enabled target dumps |

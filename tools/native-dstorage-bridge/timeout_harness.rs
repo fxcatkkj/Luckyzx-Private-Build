@@ -1,5 +1,5 @@
 use std::{fs::File, io::Write, os::windows::fs::FileExt, time::Instant};
-#[path = "../../crates/darner-hle/src/modules/dstorage/native_dstorage.rs"]
+#[path = "../../crates/luckyzx-hle/src/modules/dstorage/native_dstorage.rs"]
 mod native_dstorage;
 fn main() {
     let path=std::env::temp_dir().join(format!("darner-ds-fault-{}",std::process::id()));

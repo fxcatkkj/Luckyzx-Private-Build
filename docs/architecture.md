@@ -38,7 +38,7 @@ Converting them ahead of time from files is only a warm-up.
 | `darner-formats` | the GPU's texture layouts (sizes, tiling, detiling), BCPack, audio codecs |
 | `darner-pipeline` | converter trait, content-addressed cache |
 | `darner-game` | the title-specific formats, build identities, hooks |
-| `apps/darner` | command-line front end |
+| `apps/luckyzx-build` | command-line front end |
 | `xtask` | asset-policy check, git hooks |
 | `tests/fixtures/hle-probe` | a stand-in "title" (our own code) for loader tests |
 

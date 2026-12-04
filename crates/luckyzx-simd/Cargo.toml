@@ -1,0 +1,17 @@
+[package]
+name = "luckyzx-simd"
+description = "Shared SIMD kernels with runtime dispatch: byte comparison, audio arithmetic."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tracing.workspace = true
+
+[lib]
+name = "darner_simd"
+
+[lints]
+workspace = true

@@ -139,7 +139,7 @@ func TestIntegrityRepairAndSourceRestore(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	b, e := os.ReadFile(filepath.Join(root, "apps", "darner", "src", "warm.rs"))
+	b, e := os.ReadFile(filepath.Join(root, "apps", "luckyzx-build", "src", "warm.rs"))
 	if e != nil || !strings.Contains(string(b), "known::try_keys") {
 		t.Fatalf("wrong embedded source: %v", e)
 	}

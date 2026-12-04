@@ -28,7 +28,7 @@ var sourceSpecs = map[string]SourceSpec{
 }
 
 func sourceRuntime(id string) bool { return id == runtimeID }
-func runtimeExe(_ string) string   { return "Lucky Build.exe" }
+func runtimeExe(_ string) string   { return "Luckyzx Build.exe" }
 
 type BuildReceipt struct {
 	Commit    string `json:"commit"`
@@ -241,7 +241,7 @@ func (a *App) ensureBuilt(ctx context.Context, s Settings, h Hardware, repair bo
 	a.progress(0, 0, fmt.Sprintf("Compilando Luckyzx · até %d tarefas em paralelo. O Cargo ainda não informa um total.", jobs))
 	target := filepath.Join(a.data, "build", id, spec.Commit)
 	buildEnv := append(env, "CARGO_TARGET_DIR="+target, "LUCKYZX_VS="+vs, "LUCKYZX_JOBS="+strconv.Itoa(jobs), "LUCKYZX_CARGO="+cargo,
-		"DARNER_BUILD_NAME=Luckyzx "+runtimeVersions[id],
+		"DARNER_BUILD_NAME=Luckyzx Build "+runtimeVersions[id],
 		"CARGO_PROFILE_RELEASE_LTO=thin", "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=8")
 	cmd, e = visualBuildCommand(ctx, source, vs, cargo, buildEnv)
 	if e != nil {
@@ -261,7 +261,7 @@ func (a *App) ensureBuilt(ctx context.Context, s Settings, h Hardware, repair bo
 	if e != nil {
 		return fmt.Errorf("Compilação de %s interrompida: %w. O progresso foi preservado para uma nova tentativa.", id, e)
 	}
-	built := filepath.Join(target, spec.Profile, "darner.exe")
+	built := filepath.Join(target, spec.Profile, "luckyzx-build.exe")
 	hash, e = fileSHA(built)
 	if e != nil {
 		return e
@@ -289,7 +289,7 @@ func (a *App) installGameBinary(built, exe, receiptPath string, receipt BuildRec
 		return errors.New("O binário de origem mudou durante a cópia.")
 	}
 	if e := applyGameResources(temp); e != nil {
-		return fmt.Errorf("Recursos do Lucky Build: %w", e)
+		return fmt.Errorf("Recursos do Luckyzx Build: %w", e)
 	}
 	hash, e := fileSHA(temp)
 	if e != nil {
@@ -302,7 +302,7 @@ func (a *App) installGameBinary(built, exe, receiptPath string, receipt BuildRec
 	if e = atomicJSON(receiptPath, receipt); e != nil {
 		return e
 	}
-	a.log("success", "Lucky Build.exe preparado e registrado por SHA-256.")
+	a.log("success", "Luckyzx Build.exe preparado e registrado por SHA-256.")
 	return nil
 }
 

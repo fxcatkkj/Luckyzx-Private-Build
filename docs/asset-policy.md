@@ -25,7 +25,7 @@ In any form (files, string literals, fixtures, snapshots, docs):
 
 ## The one exception
 
-`crates/darner-formats/src/bcpack-tables.bin` (about 78 KB): the constant
+`crates/luckyzx-formats/src/bcpack-tables.bin` (about 78 KB): the constant
 tables of the BCPack format (entropy models, index rank tables, control
 codes, per-format dictionaries). A BCPack stream cannot be decoded without
 exactly these tables and they cannot be derived, so they ship with Darner
@@ -34,7 +34,7 @@ by the project owner's decision (2026-11-23), entered as an exception in
 repository's licence does not cover them. Nothing else of this kind is
 accepted.
 
-The project's own logo (`docs/darner-logo.png`) and icon (`apps/darner/darner.ico`) are the owner's
+The project's own logo (`docs/darner-logo.png`) and icon (`apps/luckyzx-build/darner.ico`) are the owner's
 pictures, not anything from a title, and are entered in `xtask/src/policy.rs` the same way.
 
 ## Where data lives

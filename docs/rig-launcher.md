@@ -1,6 +1,6 @@
 # The rig launcher (`Play-MyRig.cmd`, `scripts\play-rig.ps1`)
 
-A wrapper around `darner.exe play` that looks at the PC first and starts the game with settings
+A wrapper around `luckyzx-build.exe play` that looks at the PC first and starts the game with settings
 worked out for it. It changes nothing in the layer or in the title's files: it picks options and
 `--set` switches, checks what made earlier runs fail, and watches the game's process while it runs.
 
@@ -18,7 +18,7 @@ It was built on, and for, this PC:
 | CPU | Intel Core i5-13600K: 6 fast cores (12 threads) and 8 slow cores |
 | GPU | GeForce RTX 4080 16 GB, driver 621.40 |
 | RAM | 32 GB DDR5 (at 4800 MT/s; the sticks are rated 5600) |
-| Windows | Windows 10 22H2 (build 19045), D3D12 Agility runtime 1.614 beside darner.exe |
+| Windows | Windows 10 22H2 (build 19045), D3D12 Agility runtime 1.614 beside luckyzx-build.exe |
 | Disk | the dump on an NVMe drive |
 | Display | 2560x1440 at 240 Hz, hardware-accelerated GPU scheduling on |
 
@@ -27,7 +27,7 @@ elsewhere, but the measured basis below is from this one.
 
 ## What two runs on this PC showed
 
-Both runs used `darner.exe` on its own (Series X, native 1440p, DLSS Quality, no frame generation).
+Both historical runs used the upstream executable on its own (Series X, native 1440p, DLSS Quality, no frame generation).
 
 1. **It ran out of memory to commit.** Six seconds in, the layer warned of host memory pressure with
    3.9 GB of commit left (Windows' commit limit is RAM plus page file: 47.8 GB here, with a fixed
@@ -42,18 +42,18 @@ Both runs used `darner.exe` on its own (Series X, native 1440p, DLSS Quality, no
 
 | On this PC | Why |
 |---|---|
-| Stops before starting if a `darner.exe` is still running, and offers to end it | the F1 menu's SAVE AND RESTART can leave one behind without a window, holding its memory |
+| Stops before starting if a `luckyzx-build.exe` is still running, and offers to end it | the F1 menu's SAVE AND RESTART can leave one behind without a window, holding its memory |
 | Checks free commit: wants about 32 GB, lists what holds the most if there is less | the crash above |
 | `DARNER_PIPELINE_WORKERS=4` under 32 GB free, `2` under 26 GB (the layer's own choice here: 8) | the 32 GB reports in windows-memory.md ran out while pipelines were being made; fxceless #777 throttles the same workers. A preload leaves few to make in play |
 | Recommends a page file that puts the commit limit at RAM + 32 GB (here: 32,768 MB or "System managed") | a change only you make: sysdm.cpl, then a restart |
-| Preloads shaders (`play --preload`) once for each darner.exe and graphics driver, asked first | the 2-3 fps stretch above; both change what the pipelines are |
+| Preloads shaders (`play --preload`) once for each luckyzx-build.exe and graphics driver, asked first | the 2-3 fps stretch above; both change what the pipelines are |
 | DLSS frame generation 2x | an RTX 40 with GPU scheduling on; the layer renders near 30 fps, so this is where smoothness comes from |
 | `DARNER_TEXTURE_ROOM_PERCENT=84` | the launcher's 80 keeps a fifth of the card's budget for frame generation, sized for a 12 GB card; it needs about 2 GB, so a 16 GB card keeps 2.4 GB and gives the rest to textures |
 | Series X at native 1440p, DLSS Quality, no frame cap | the monitor is 2560x1440 at 240 Hz |
 | Makes the window borderless full screen 15 s after the game's log shows frames being presented, and again after an F1 restart (done 3 s after the window appeared, a start froze in its DirectStorage set-up; `-NoFullscreen` leaves the window alone) | the layer fits its window inside the screen (2488x1400 here), which scales a 2560x1440 picture down; full screen shows it pixel for pixel. Frame generation also needs the window in focus |
 | Writes a summary after each run and a line in `%LOCALAPPDATA%\darner\rig-runs.csv` | so a change of settings can be measured, not guessed |
 
-The settings go to `darner.exe play` as options and `--set` switches, so the F1 menu's SAVE AND
+The settings go to `luckyzx-build.exe play` as options and `--set` switches, so the F1 menu's SAVE AND
 RESTART keeps them. What the F1 menu saved still wins over the options, as at every start.
 
 It also notes what only you can change: XMP/EXPO off in the BIOS (memory speed matters to this
@@ -62,7 +62,7 @@ CPU-bound layer), a power-saving plan, the game on a hard disk or SATA drive.
 ## The fast and slow cores (`-Cores pcores`)
 
 The layer already keeps its own threads that a frame waits for on the fast cores
-(`DARNER_FAST_CORES`, `crates\darner-gpu\src\cores.rs`; the log says `fast=12 of=20` here).
+(`DARNER_FAST_CORES`, `crates\luckyzx-gpu\src\cores.rs`; the log says `fast=12 of=20` here).
 The title's own threads are left to Windows, and Windows 10 has no Thread Director to steer them.
 
 `-Cores pcores` sets the game process's default CPU sets to the fast cores, so that every thread that
@@ -105,7 +105,7 @@ Windows finding its window not responding for 15 s. When the game has ended, one
 
 ## Processes left behind
 
-Before a start the launcher lists every `darner.exe` with what it is: the game (`play` / `run`), the
+Before a start the launcher lists every `luckyzx-build.exe` with what it is: the game (`play` / `run`), the
 shader preload, or one of its pipeline workers (`warm`). It offers to end only those left behind: a game
 without a window, or a preload or worker whose parent process is gone (a closed window or a killed
 preload leaves those). A game with its window, or a preload or warm run whose parent still runs, is
@@ -117,7 +117,7 @@ listed but left alone: it may be someone's work in progress.
 Invoke-Pester .\scripts\tests      # Pester 3.4 (Windows 10's own) or later 3.x / 4.x; about 3 minutes
 ```
 
-They run the launcher and the watcher as separate processes against a stand-in `darner.exe` compiled
+They run the launcher and the watcher as separate processes against a stand-in `luckyzx-build.exe` compiled
 for the purpose, in a temporary `DARNER_HOME`: no game files, and nothing of a real setup is read or
 changed. Covered: the log summary (crash, close, menus left out), `-Compare` (verdict, noise, too few
 runs), `-Set` with commas, `-Check` starting nothing, processes left behind vs work in progress, the
@@ -129,12 +129,12 @@ fast-core preference (see above for those).
 
 | Option | What |
 |---|---|
-| `-Exe`, `-Darner` | the title's exe and darner.exe; remembered in `%LOCALAPPDATA%\darner\rig-launcher.json` |
+| `-Exe`, `-Darner` | the title's exe and luckyzx-build.exe; remembered in `%LOCALAPPDATA%\darner\rig-launcher.json` |
 | `-Check` | checks, settings and the command, nothing started |
 | `-Summary [-Log <file>]` | a run's summary only |
 | `-Cores layer` / `pcores` | see above |
 | `-Dlss`, `-Res`, `-FrameGen 0..6`, `-NoFrameGen`, `-SeriesS`, `-Fps` | override what it picked |
-| `-Preload auto` / `yes` / `no` | the shader preload. Auto asks yes / no this time / skip for this version (remembered). It counts as done only when darner.exe's preload process exits with 0; stopped early, the next start says how many pipelines are built and offers to go on |
+| `-Preload auto` / `yes` / `no` | the shader preload. Auto asks yes / no this time / skip for this version (remembered). It counts as done only when luckyzx-build.exe's preload process exits with 0; stopped early, the next start says how many pipelines are built and offers to go on |
 | `-Try cores` / `room`, `-Compare` | A/B tests and their comparison (above) |
 | `-NoFullscreen` | leave the window as the layer makes it |
 | `-Watch` | a second window with `scripts\watch-rig.ps1` (below) |

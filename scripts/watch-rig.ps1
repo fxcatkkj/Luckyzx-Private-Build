@@ -1,6 +1,6 @@
 # Live performance watch for a Darner run, in a window of its own (play-rig.ps1 -Watch opens it), read-only:
 # the newest play log in %LOCALAPPDATA%\darner\logs, Windows' commit, the game's processes, nvidia-smi. It waits
-# for darner.exe, reports every -ReportEvery seconds (rendered fps, stalls, memory, GPU), alerts at once on low
+# for luckyzx-build.exe, reports every -ReportEvery seconds (rendered fps, stalls, memory, GPU), alerts at once on low
 # commit, out-of-memory, errors in the log, stalls and GPU heat, and ends with a line for the whole run.
 #
 #   .\scripts\watch-rig.ps1                    until the game ends
@@ -46,7 +46,7 @@ function Save {
 function Pct($list, [double]$q) { $a = @($list | Sort-Object); if (-not $a.Count) { return $null }; $a[[math]::Min($a.Count - 1, [math]::Floor($q * $a.Count))] }
 function CacheMB { [math]::Round(((Get-ChildItem $cacheDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) / 1MB) }
 
-if ($fresh) { Emit 'watching: waiting for darner.exe (preload, then the game)' } else { Emit 'watch re-armed; carrying on' }
+if ($fresh) { Emit 'watching: waiting for luckyzx-build.exe (preload, then the game)' } else { Emit 'watch re-armed; carrying on' }
 $deadline = if ($MaxMinutes -gt 0) { (Get-Date).AddMinutes($MaxMinutes) } else { [datetime]::MaxValue }
 $lastReport = Get-Date
 $win = New-Object System.Collections.Generic.List[double]     # in-game fps windows since the last report
@@ -58,11 +58,11 @@ $logical = [Environment]::ProcessorCount
 
 while ((Get-Date) -lt $deadline) {
     # --- processes
-    $procs = @(Get-Process darner -ErrorAction SilentlyContinue)
+    $procs = @(Get-Process luckyzx-build -ErrorAction SilentlyContinue)
     foreach ($p in $procs) { if (-not $cmdOf.ContainsKey($p.Id)) { $cmdOf[$p.Id] = [string](Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)").CommandLine } }
     $preloading = @($procs | Where-Object { $cmdOf[$_.Id] -match '\spreload\s' }).Count -gt 0
     if ($procs.Count) {
-        if (-not $s.GameSeen) { $s.GameSeen = $true; Emit "darner.exe started (pid $(($procs | ForEach-Object Id) -join ', '))" }
+        if (-not $s.GameSeen) { $s.GameSeen = $true; Emit "luckyzx-build.exe started (pid $(($procs | ForEach-Object Id) -join ', '))" }
         $goneSince = $null
     } elseif ($s.GameSeen) {
         if (-not $goneSince) { $goneSince = Get-Date }
@@ -89,7 +89,7 @@ while ((Get-Date) -lt $deadline) {
     $wasPreloading = $preloading
 
     # --- the newest play log since the watch began
-    $newest = Get-ChildItem $logsDir -Filter 'darner-play-*.log' | Where-Object { $_.LastWriteTime -ge $since } | Sort-Object LastWriteTime | Select-Object -Last 1
+    $newest = Get-ChildItem $logsDir -Filter 'luckyzx-play-*.log' | Where-Object { $_.LastWriteTime -ge $since } | Sort-Object LastWriteTime | Select-Object -Last 1
     if ($newest -and $newest.FullName -ne $s.Log) {
         if ($s.Log) { Emit "new run log $($newest.Name): the game restarted (warm-up restart or F1 menu)" }
         $s.Log = $newest.FullName; $s.Offset = 0; $s.Logs++; $partial = ''; $s.Suspended = $false

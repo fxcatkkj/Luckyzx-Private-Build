@@ -1,6 +1,6 @@
 # Tests for scripts\play-rig.ps1 and scripts\watch-rig.ps1, run as a user would run them (separate processes),
 # in a folder of their own: DARNER_HOME points there, so nothing of a real setup is read or changed. A stand-in
-# darner.exe (compiled here) plays the game's part; no game files are used.
+# luckyzx-build.exe (compiled here) plays the game's part; no game files are used.
 #
 #   Invoke-Pester .\scripts\tests            (Pester 3.4, as Windows 10 ships it, or later 3.x/4.x)
 #
@@ -13,7 +13,7 @@ $watcher = Join-Path $scripts 'watch-rig.ps1'
 $root = Join-Path ([IO.Path]::GetTempPath()) ('play-rig-tests-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $home_ = Join-Path $root 'home'
 $game = Join-Path $root 'game\game_scarlett_master.exe'
-$fake = Join-Path $root 'bin\darner.exe'
+$fake = Join-Path $root 'bin\luckyzx-build.exe'
 New-Item -ItemType Directory -Force (Join-Path $home_ 'logs'), (Join-Path $home_ 'cache\pipelines'), (Join-Path $home_ 'data\7952987A'), (Split-Path $game), (Split-Path $fake) | Out-Null
 Set-Content $game 'placeholder' -Encoding ASCII
 
@@ -42,7 +42,7 @@ public static class Program {
             child.WaitForExit();
         }
         int pid = Process.GetCurrentProcess().Id;
-        string log = Path.Combine(home, "logs", "darner-play-20261128-000000-" + pid + ".log");
+        string log = Path.Combine(home, "logs", "luckyzx-play-20261128-000000-" + pid + ".log");
         using (StreamWriter w = new StreamWriter(log)) {
             w.WriteLine("# console=series-x build=release switches: DARNER_MENU_CONSOLE=series-x DARNER_MENU_RES=1440 DARNER_MENU_DLSS=quality DARNER_MENU_FRAMEGEN=2");
             DateTime t = new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
@@ -100,7 +100,7 @@ try {
 
     Describe '-Summary' {
         It 'calls a run with out-of-memory errors and a crash record a crash' {
-            $log = New-Log 'darner-play-20261128-120000-4196.log' @(33.3, 33.3, 400, 33.3) @('2026-11-28T12:00:05.0Z  WARN darner_gpu::host: no shared buffer error=Not enough memory (0x8007000E) size=4194304')
+            $log = New-Log 'luckyzx-play-20261128-120000-4196.log' @(33.3, 33.3, 400, 33.3) @('2026-11-28T12:00:05.0Z  WARN darner_gpu::host: no shared buffer error=Not enough memory (0x8007000E) size=4194304')
             Set-Content (Join-Path $home_ 'data\7952987A\crashes.log') @('unix time 1795886387, process 4196', 'Darner: host GPU failure: out of memory') -Encoding ASCII
             $out = Invoke-Launcher @('-Summary', '-Log', $log)
             $out | Should Match 'it crashed'
@@ -109,19 +109,19 @@ try {
             $out | Should Match '1 s under 10 fps'
         }
         It 'leaves menus out and calls a run with its closing line closed' {
-            $log = New-Log 'darner-play-20261128-120000-77.log' @(2.0, 2.0, 33.3, 33.3, 33.3) @('2026-11-28T12:00:09.0Z  INFO darner_hle::modules::lifecycle: title suspended; ending the title')
+            $log = New-Log 'luckyzx-play-20261128-120000-77.log' @(2.0, 2.0, 33.3, 33.3, 33.3) @('2026-11-28T12:00:09.0Z  INFO darner_hle::modules::lifecycle: title suspended; ending the title')
             $out = Invoke-Launcher @('-Summary', '-Log', $log)
             $out | Should Match 'it was closed'
             $out | Should Match 'of it 3 s in the game'
             $out | Should Match 'median 30\.0 fps'
         }
         It 'leaves out menus drawn at a frame cap (8.33 ms at 120 fps)' {
-            $log = New-Log 'darner-play-20261128-120000-78.log' @(8.3, 8.4, 33.3, 33.3, 33.3) @() 'DARNER_FRAME_INTERVAL_US=8333'
+            $log = New-Log 'luckyzx-play-20261128-120000-78.log' @(8.3, 8.4, 33.3, 33.3, 33.3) @() 'DARNER_FRAME_INTERVAL_US=8333'
             (Invoke-Launcher @('-Summary', '-Log', $log)) | Should Match 'of it 3 s in the game'
         }
         It 'finds the newest run log without -Log' {
-            [void](New-Log 'darner-play-20261128-120000-79.log' @(33.3, 33.3))
-            (Invoke-Launcher @('-Summary')) | Should Match 'Run: darner-play-20261128-120000-79\.log'
+            [void](New-Log 'luckyzx-play-20261128-120000-79.log' @(33.3, 33.3))
+            (Invoke-Launcher @('-Summary')) | Should Match 'Run: luckyzx-play-20261128-120000-79\.log'
         }
     }
 
@@ -158,13 +158,13 @@ try {
             $out | Should Match '--set DARNER_LEAVE_OUT=aa,bb --set DARNER_AMBIENT=0'
         }
         It 'starts nothing' {
-            $before = @(Get-ChildItem (Join-Path $home_ 'logs') -Filter 'darner-play-*.log').Count
+            $before = @(Get-ChildItem (Join-Path $home_ 'logs') -Filter 'luckyzx-play-*.log').Count
             [void](Invoke-Launcher @('-Check'))
-            @(Get-ChildItem (Join-Path $home_ 'logs') -Filter 'darner-play-*.log').Count | Should Be $before
+            @(Get-ChildItem (Join-Path $home_ 'logs') -Filter 'luckyzx-play-*.log').Count | Should Be $before
         }
     }
 
-    Describe 'leftover darner.exe processes' {
+    Describe 'leftover luckyzx-build.exe processes' {
         It 'calls a warm worker whose parent is gone left behind, and one whose parent runs work in progress' {
             $env:DARNER_HOME = $home_; $env:FAKE_PLAY_SECONDS = '40'
             # An orphan: started by a PowerShell that ends at once.
@@ -175,7 +175,7 @@ try {
             $mine = Start-Process $fake -ArgumentList 'warm', '--these', '2' -WindowStyle Hidden -PassThru
             Start-Sleep -Seconds 2
             try {
-                $orphan = Get-CimInstance Win32_Process -Filter "Name='darner.exe'" | Where-Object { $_.CommandLine -match '--these 1' } | Select-Object -First 1
+                $orphan = Get-CimInstance Win32_Process -Filter "Name='luckyzx-build.exe'" | Where-Object { $_.CommandLine -match '--these 1' } | Select-Object -First 1
                 $orphan | Should Not BeNullOrEmpty
                 $out = Invoke-Launcher @('-Check')
                 $out | Should Match ("pid {0}, warm, [\d.]+ GB committed, its parent is gone \(left behind\)" -f $orphan.ProcessId)
@@ -183,7 +183,7 @@ try {
                 # -Yes takes the default answer, no: nothing is ended.
                 (Get-Process -Id $orphan.ProcessId -ErrorAction SilentlyContinue) | Should Not BeNullOrEmpty
             } finally {
-                Get-CimInstance Win32_Process -Filter "Name='darner.exe'" | Where-Object { $_.ExecutablePath -eq $fake } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+                Get-CimInstance Win32_Process -Filter "Name='luckyzx-build.exe'" | Where-Object { $_.ExecutablePath -eq $fake } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
                 $env:FAKE_PLAY_SECONDS = $null
             }
         }
@@ -210,7 +210,7 @@ try {
             $s | Add-Member -NotePropertyName preloadSkip -NotePropertyValue $key -Force
             $s | ConvertTo-Json | Set-Content $state
             $out = Invoke-Launcher @('-Check')
-            $out | Should Match 'shader preload skipped for this darner.exe and driver'
+            $out | Should Match 'shader preload skipped for this luckyzx-build.exe and driver'
             $out | Should Not Match '--preload'
         }
         It 'records the run with its memory columns, keeping older rows' {
@@ -234,14 +234,14 @@ try {
             $play = Start-Process $fake -ArgumentList 'play', 'x' -WindowStyle Hidden -PassThru
             $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $watcher -ReportEvery 3 -MaxMinutes 2 2>&1 | ForEach-Object { "$_" }
             $text = $out -join "`n"
-            $text | Should Match 'darner.exe started'
+            $text | Should Match 'luckyzx-build.exe started'
             $text | Should Match 'GAME ENDED, closed normally'
             $text | Should Match '90 s in game, rendered fps median 30\.0'
             $env:FAKE_PLAY_SECONDS = $null
         }
     }
 } finally {
-    Get-CimInstance Win32_Process -Filter "Name='darner.exe'" | Where-Object { $_.ExecutablePath -eq $fake } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Get-CimInstance Win32_Process -Filter "Name='luckyzx-build.exe'" | Where-Object { $_.ExecutablePath -eq $fake } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     $env:DARNER_HOME = $null
     Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue
 }

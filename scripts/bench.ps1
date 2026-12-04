@@ -60,7 +60,7 @@ profile), and its data folder then holds a save to start later runs from
 (-Seed <run folder>\data).
 
 Needs the diagnostics build (scripted keys, frame capture):
-    cargo build --profile diag -p darner --features diagnostics
+    cargo build --profile diag -p luckyzx-build --features diagnostics
 or pass -Build.
 
 .EXAMPLE
@@ -154,7 +154,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$darner = Join-Path $root 'target\diag\darner.exe'
+$darner = Join-Path $root 'target\diag\luckyzx-build.exe'
 $invariant = [Globalization.CultureInfo]::InvariantCulture
 if ($Switches -isnot [hashtable]) {
     $table = @{}
@@ -722,12 +722,12 @@ if ($From) {
 if ($Build) {
     Push-Location $root
     try {
-        cargo build --profile diag -p darner --features diagnostics
+        cargo build --profile diag -p luckyzx-build --features diagnostics
         if ($LASTEXITCODE -ne 0) { throw 'build failed' }
     } finally { Pop-Location }
 }
 if (-not (Test-Path $darner)) {
-    throw "no diagnostics build at $darner (cargo build --profile diag -p darner --features diagnostics, or -Build)"
+    throw "no diagnostics build at $darner (cargo build --profile diag -p luckyzx-build --features diagnostics, or -Build)"
 }
 
 # The configuration as `darner config` resolves it (darner.toml and the
@@ -1101,7 +1101,7 @@ try {
         $t = ((Get-Date) - $launched).TotalSeconds
         if ($proc.HasExited) { $exit = $proc.ExitCode; break }
         # The title runs in a process `darner run` starts: the largest one.
-        $title = Get-Process -Name darner -ErrorAction SilentlyContinue | Sort-Object PrivateMemorySize64 -Descending | Select-Object -First 1
+        $title = Get-Process -Name luckyzx-build -ErrorAction SilentlyContinue | Sort-Object PrivateMemorySize64 -Descending | Select-Object -First 1
         $mem = if ($title) { $title.PrivateMemorySize64 } else { 0 }
         if ($mem -gt $peak) { $peak = $mem }
         if ($SampleEvery -gt 0 -and $t - $lastSample -ge $SampleEvery) { Add-Sample $title; $lastSample = $t }
@@ -1138,7 +1138,7 @@ try {
     # Stopping the title must not keep the variables from being put back.
     try {
         if ($proc -and -not $proc.HasExited) {
-            Get-Process -Name darner -ErrorAction SilentlyContinue |
+            Get-Process -Name luckyzx-build -ErrorAction SilentlyContinue |
                 Where-Object { $_.Id -eq $proc.Id -or $_.StartTime -ge $launched } |
                 Stop-Process -Force -ErrorAction SilentlyContinue
             if (-not $proc.WaitForExit(30000)) { Write-Warning 'the title did not exit within 30 s of being stopped' }

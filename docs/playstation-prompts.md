@@ -40,7 +40,7 @@ connected later changes the prompts at the next start.
 
 ## How it works
 
-It is the key caps' mechanism (`crates/darner-game/src/prompts`), with
+It is the key caps' mechanism (`crates/luckyzx-game/src/prompts`), with
 other shapes drawn. When the title's streaming store hands over its icon
 movie (a Scaleform movie of vector shapes), the hook keeps a redrawn copy in
 memory and answers the title's later requests for that movie with it.

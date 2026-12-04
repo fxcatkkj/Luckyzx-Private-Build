@@ -9,7 +9,7 @@
 # after every command (=light) cost an RTX 2080 Ti about 37 ms of card time a frame. For a device
 # loss: -More @{DARNER_D3D12_DRED='light'}
 # Run it from a normal window, not as administrator: the driver then keeps its shader cache elsewhere.
-# These are the settings docs\findings.md was measured with. scripts\play-nvidia.ps1 and darner.exe play set
+# These are the settings docs\findings.md was measured with. scripts\play-nvidia.ps1 and luckyzx-build.exe play set
 # more since (the heaps' records at the submit, write-combined copies left on the card, the texture pool's): to
 # compare with those, pass them with -More.
 param(
@@ -34,11 +34,11 @@ if ($Safe) {
 if ($RayTracing) { $settings.DARNER_BVH_BUILDER = '1' }
 foreach ($k in $More.Keys) { $settings[$k] = $More[$k] }
 
-$darner = Join-Path $PSScriptRoot "..\target\$Build\darner.exe"
+$darner = Join-Path $PSScriptRoot "..\target\$Build\luckyzx-build.exe"
 if (-not (Test-Path $darner)) { Write-Host "No $darner. Build it first (README.md)."; exit 1 }
 if (-not (Test-Path $Exe)) { Write-Host "No $Exe."; exit 1 }
 # (Other settings left over in this window go; where your files are, and which card, stay: the launcher's KEPT,
-# apps\darner\src\play.rs. Without DARNER_HOME here the files went to %LOCALAPPDATA%, #751.)
+# apps\luckyzx-build\src\play.rs. Without DARNER_HOME here the files went to %LOCALAPPDATA%, #751.)
 $paths = 'DARNER_MENU_PAD', 'DARNER_HOME', 'DARNER_ADAPTER', 'DARNER_CONFIG', 'DARNER_GAME_DIR', 'DARNER_CACHE_DIR', 'DARNER_DATA_DIR', 'DARNER_STREAMLINE_DIR', 'DARNER_FIDELITYFX_DIR', 'DARNER_LOG'
 Get-ChildItem Env:DARNER_* | Where-Object { $_.Name -notin $paths } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
 foreach ($k in $settings.Keys) { Set-Item "Env:$k" $settings[$k] }

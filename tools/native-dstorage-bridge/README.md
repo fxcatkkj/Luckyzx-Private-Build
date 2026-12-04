@@ -8,7 +8,7 @@ Build with Visual Studio x64 developer tools and DirectStorage SDK 1.4.0:
 
 ```
 cl /std:c++17 /EHsc /LD bridge.cpp /I <sdk>\native\include /link /LIBPATH:<sdk>\native\lib\x64 dstorage.lib /OUT:darner-dstorage-bridge.dll
-cargo test --offline -j 1 -p darner-hle --lib --no-run
+cargo test --offline -j 1 -p luckyzx-hle --lib --no-run
 ```
 
 Selectively run the ignored `native_dispatch_reads_and_falls_back_on_end_of_file`, `native_dispatch_concurrent_reads_match`, and `native_only_reads_owned_compressed_source` tests with the genuine bridge and official runtime beside the test executable. Run `native_dispatch_falls_back_after_simulated_stall` in a separate process and directory containing a bridge compiled **only for the test** with `/DDARNER_DS_TEST_STALL /DDARNER_DS_TIMEOUT_MS=100`; never ship that test build. The guest guard test is `a_read_into_memory_guarded_for_a_moment_is_tried_again`.

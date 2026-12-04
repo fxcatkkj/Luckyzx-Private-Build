@@ -1,6 +1,6 @@
 # Starts the title on Darner with settings worked out for THIS PC: the processor's fast and slow cores,
 # the card and its memory, how much memory Windows can still commit, the disk, the monitor. A wrapper around
-# `darner.exe play`; the layer and the title's files are not changed.
+# `luckyzx-build.exe play`; the layer and the title's files are not changed.
 #
 #   .\Play-MyRig.cmd                                   double click: checks this PC, then plays
 #   .\scripts\play-rig.ps1 -Exe 'D:\MyDump\game_scarlett_master.exe'   (remembered after the first time)
@@ -15,8 +15,8 @@
 #      Windows build and its Direct3D 12 runtime, GPU scheduling, power plan, monitor.
 #   2. Checks what stopped earlier runs: a game process left behind without a window, and too little room
 #      to commit memory (the E_OUTOFMEMORY "no shared buffer" crash).
-#   3. Picks the options and switches for this PC and starts `darner.exe play` with them (`--set`, so the F1
-#      menu's SAVE AND RESTART keeps them). Preloads shaders the first time for this darner.exe and driver.
+#   3. Picks the options and switches for this PC and starts `luckyzx-build.exe play` with them (`--set`, so the F1
+#      menu's SAVE AND RESTART keeps them). Preloads shaders the first time for this luckyzx-build.exe and driver.
 #   4. While the game runs: makes its window borderless full screen at the monitor's size (one game pixel per
 #      screen pixel) and, with -Cores pcores, keeps the title's threads on the fast cores; again after a
 #      restart from the F1 menu.
@@ -29,7 +29,7 @@ param(
     # The title's game_scarlett_master.exe. Not given: DARNER_GAME_DIR, the last one used, darner.toml's
     # game_dir, else asked.
     [string]$Exe,
-    # darner.exe. Not given: the last one used, the one beside the title, else target\release here.
+    # luckyzx-build.exe. Not given: the last one used, the one beside the title, else target\release here.
     [string]$Darner,
     # Only the checks, the settings and the command; nothing is started.
     [switch]$Check,
@@ -47,7 +47,7 @@ param(
     [switch]$SeriesS,
     # Frames a second at most (0: no cap, 1000 to the layer).
     [ValidateRange(0, 1000)][int]$Fps = 0,
-    # auto: once for each darner.exe and graphics driver (asked: yes, no this time, or skip for this version);
+    # auto: once for each luckyzx-build.exe and graphics driver (asked: yes, no this time, or skip for this version);
     # yes: now; no: not this time.
     [ValidateSet('auto', 'yes', 'no')][string]$Preload = 'auto',
     # An A/B test: this start takes whichever variant has the fewer runs of a minute or more in rig-runs.csv.
@@ -194,7 +194,7 @@ function Get-Rig([string]$gameExe, [string]$darnerExe) {
     $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
     $build = [Environment]::OSVersion.Version.Build
 
-    # Fast and slow cores, as the layer sees them (crates\darner-gpu\src\cores.rs reads the same efficiency classes).
+    # Fast and slow cores, as the layer sees them (crates\luckyzx-gpu\src\cores.rs reads the same efficiency classes).
     $sets = @([RigNative]::CpuSets() | Where-Object { $_[1] -eq 0 })
     $best = ($sets | ForEach-Object { $_[4] } | Measure-Object -Maximum).Maximum
     $fast = @($sets | Where-Object { $_[4] -eq $best })
@@ -289,10 +289,10 @@ function Get-Rig([string]$gameExe, [string]$darnerExe) {
     }
 }
 
-# Every darner.exe, what it is (game: `play` / `run`; preload; warm: a pipeline worker or a warm run; other)
+# Every luckyzx-build.exe, what it is (game: `play` / `run`; preload; warm: a pipeline worker or a warm run; other)
 # and whether it was left behind: a game without a window, or a preload or warm process whose parent is gone.
 function Get-DarnerProcesses {
-    $all = @(Get-CimInstance Win32_Process -Filter "Name='darner.exe'" -ErrorAction SilentlyContinue)
+    $all = @(Get-CimInstance Win32_Process -Filter "Name='luckyzx-build.exe'" -ErrorAction SilentlyContinue)
     $alive = @{}; foreach ($p in Get-Process -ErrorAction SilentlyContinue) { $alive[[int]$p.Id] = $p }
     foreach ($w in $all) {
         $cmd = [string]$w.CommandLine
@@ -326,7 +326,7 @@ function Show-Rig($rig) {
     Write-Host ("  Commit   {0:N1} GB free of {1:N1} GB ({2})" -f $rig.CommitFreeGB, $rig.CommitLimitGB, $pf)
     if ($rig.Disk) { Write-Host ("  Disk     game on {0}: {1} {2} ({3})" -f $rig.Disk.Letter, $rig.Disk.Bus, $rig.Disk.Media, $rig.Disk.Name) }
     $win = if ($rig.Windows10) { "Windows 10 build $($rig.Build)" } else { "Windows 11 build $($rig.Build)" }
-    if ($rig.Windows10) { $win += if ($rig.Agility) { ", D3D12 Agility runtime beside darner.exe ($($rig.Agility))" } else { ', no D3D12 Agility runtime beside darner.exe yet' } }
+    if ($rig.Windows10) { $win += if ($rig.Agility) { ", D3D12 Agility runtime beside luckyzx-build.exe ($($rig.Agility))" } else { ', no D3D12 Agility runtime beside luckyzx-build.exe yet' } }
     Write-Host ("  Windows  {0}" -f $win)
     Write-Host ("  Display  {0}x{1} at {2} Hz; GPU scheduling {3}; power plan {4}" -f $rig.Gpu.Width, $rig.Gpu.Height, $rig.Gpu.Refresh, $(if ($rig.Hags) { 'on' } else { 'off' }), $rig.Plan)
 }
@@ -346,7 +346,7 @@ function Test-Rig($rig, [string]$darnerExe) {
     if ($left.Count) {
         foreach ($v in $left) {
             $tag = if ($v.LeftBehind) { 'FIX' } else { 'WARN' }
-            Write-Line $tag ("darner.exe already running: pid {0}, {1}, {2:N1} GB committed, {3}" -f $v.Id, $v.Kind, $v.CommitGB, $v.State)
+            Write-Line $tag ("luckyzx-build.exe already running: pid {0}, {1}, {2:N1} GB committed, {3}" -f $v.Id, $v.Kind, $v.CommitGB, $v.State)
         }
         $stale = @($left | Where-Object LeftBehind)
         if ($stale.Count -and (Read-YesNo ("         End the {0} left behind (and anything they started)? Their memory counts against this run." -f $stale.Count) $false)) {
@@ -361,7 +361,7 @@ function Test-Rig($rig, [string]$darnerExe) {
             Write-Host '         still there); close them yourself if they are yours and not needed.'
         }
     } else {
-        Write-Line 'OK' 'no darner.exe left running'
+        Write-Line 'OK' 'no luckyzx-build.exe left running'
     }
 
     # Room to commit memory: what ended a run on this PC (E_OUTOFMEMORY, "no shared buffer").
@@ -397,10 +397,10 @@ function Test-Rig($rig, [string]$darnerExe) {
         Write-Line 'OK' ("RTX {0}: DLSS; frame generation only through FSR 3 or the MFG Unlocker mod (README)" -f $rig.RtxGeneration)
     }
 
-    # Windows 10's own Direct3D 12 stops at shader model 6.5; darner.exe offers Microsoft's newer one when it is missing.
+    # Windows 10's own Direct3D 12 stops at shader model 6.5; luckyzx-build.exe offers Microsoft's newer one when it is missing.
     if ($rig.Windows10) {
-        if ($rig.Agility) { Write-Line 'OK' "Windows 10: Microsoft's D3D12 Agility runtime is beside darner.exe ($($rig.Agility)), for shader model 6.6" }
-        else { Write-Line 'WARN' "Windows 10 without D3D12\D3D12Core.dll beside darner.exe: darner.exe will offer to fetch it (darner.exe get-d3d12)" }
+        if ($rig.Agility) { Write-Line 'OK' "Windows 10: Microsoft's D3D12 Agility runtime is beside luckyzx-build.exe ($($rig.Agility)), for shader model 6.6" }
+        else { Write-Line 'WARN' "Windows 10 without D3D12\D3D12Core.dll beside luckyzx-build.exe: luckyzx-build.exe will offer to fetch it (luckyzx-build.exe get-d3d12)" }
     }
 
     # The disk: the title streams from it all the time.
@@ -686,7 +686,7 @@ function Show-Compare {
     }
 }
 
-# What the preload has finished so far, by darner.exe's own list (one line per pipeline made).
+# What the preload has finished so far, by luckyzx-build.exe's own list (one line per pipeline made).
 function Get-PreloadDoneCount {
     $cache = if ($env:DARNER_CACHE_DIR) { $env:DARNER_CACHE_DIR } else { Join-Path $vhome 'cache' }
     $file = Join-Path $cache 'pipelines\warm-done.txt'
@@ -706,7 +706,7 @@ function Read-PreloadChoice([string]$question) {
 # -Summary: no start
 # ---------------------------------------------------------------------------------------------------------------
 if ($Summary) {
-    $path = if ($Log) { $Log } else { Get-ChildItem (Join-Path $vhome 'logs') -Filter 'darner-play-*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName }
+    $path = if ($Log) { $Log } else { Get-ChildItem (Join-Path $vhome 'logs') -Filter '*-play-*.log' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(luckyzx|darner)-play-' } | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName }
     if (-not $path) { Write-Host "No run logs in $(Join-Path $vhome 'logs')."; return }
     Show-RunSummary (Get-RunSummary $path)
     if (Test-Path -LiteralPath $runsFile) { Write-Host ''; Write-Host "Earlier runs: $runsFile (-Compare compares them)" }
@@ -715,7 +715,7 @@ if ($Summary) {
 if ($Compare) { Show-Compare; return }
 
 # ---------------------------------------------------------------------------------------------------------------
-# The title and darner.exe
+# The title and luckyzx-build.exe
 # ---------------------------------------------------------------------------------------------------------------
 $state = Read-State
 $game = $null
@@ -737,10 +737,10 @@ if (-not $game -and $interactive) {
 if (-not $game) { Write-Host 'No game_scarlett_master.exe: give it with -Exe (it is remembered), or set DARNER_GAME_DIR.'; exit 2 }
 
 $runner = $null
-foreach ($c in @($Darner, $(if ($state.PSObject.Properties['darner']) { $state.darner }), (Join-Path (Split-Path $game -Parent) 'darner.exe'), (Join-Path $repo 'target\release\darner.exe'))) {
+foreach ($c in @($Darner, $(if ($state.PSObject.Properties['darner']) { $state.darner }), (Join-Path (Split-Path $game -Parent) 'luckyzx-build.exe'), (Join-Path $repo 'target\release\luckyzx-build.exe'))) {
     if ($c -and (Test-Path -LiteralPath $c -PathType Leaf)) { $runner = (Resolve-Path -LiteralPath $c).Path; break }
 }
-if (-not $runner) { Write-Host "No darner.exe: put the release's darner.exe beside $game, or build it (cargo build --release --locked -p darner)."; exit 2 }
+if (-not $runner) { Write-Host "No luckyzx-build.exe: put the release's luckyzx-build.exe beside $game, or build it (cargo build --release --locked -p luckyzx-build)."; exit 2 }
 Set-StateValue $state 'exe' $game
 Set-StateValue $state 'darner' $runner
 
@@ -771,7 +771,7 @@ if ($variant) {
     $settings.Why.Add(("A/B test {0} this start (long runs so far: {1}); play the same part of the game as in the other runs" -f $variant, (($t.Counts.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name) $($_.Value)" }) -join ', ')))
 }
 
-# A preload for each darner.exe (its bytes) and graphics driver: both change what the pipelines are.
+# A preload for each luckyzx-build.exe (its bytes) and graphics driver: both change what the pipelines are.
 $hash = (Get-FileHash -LiteralPath $runner -Algorithm SHA256).Hash.Substring(0, 16)
 $preloadKey = "$hash|$($rig.Gpu.Driver)"
 $done = $state.PSObject.Properties['preloaded'] -and $state.preloaded -eq $preloadKey
@@ -783,10 +783,10 @@ Write-Host ''
 Write-Host 'Settings for this PC' -ForegroundColor Cyan
 foreach ($w in $settings.Why) { Write-Host "  - $w" }
 if ($Preload -eq 'auto') {
-    if ($done) { Write-Host '  - shaders already preloaded for this darner.exe and driver' }
-    elseif ($skipped) { Write-Host '  - shader preload skipped for this darner.exe and driver, as you chose (-Preload yes runs it)' }
+    if ($done) { Write-Host '  - shaders already preloaded for this luckyzx-build.exe and driver' }
+    elseif ($skipped) { Write-Host '  - shader preload skipped for this luckyzx-build.exe and driver, as you chose (-Preload yes runs it)' }
     elseif ($builtBefore) { Write-Host ("  - shader preload: partly done ({0:N0} pipelines built so far); it goes on from there" -f $builtBefore) }
-    else { Write-Host "  - shader preload: not done yet for this darner.exe and driver $($rig.Gpu.Driver) (the last run sat at 2-3 fps while the world's pipelines were made)" }
+    else { Write-Host "  - shader preload: not done yet for this luckyzx-build.exe and driver $($rig.Gpu.Driver) (the last run sat at 2-3 fps while the world's pipelines were made)" }
 }
 if (-not $NoFullscreen) { Write-Host '  - borderless full screen at the monitor''s size once frames are being shown (15 s after the first; the layer fits a window inside the screen, scaling the picture)' }
 
@@ -803,7 +803,7 @@ if ($Preload -eq 'auto' -and $doPreload) {
     if ($choice -ne 'yes') { $doPreload = $false; $playArgs = Get-PlayArgs $game $settings $false }
     if ($choice -eq 'skip') {
         Set-StateValue $state 'preloadSkip' $preloadKey
-        Write-Host '  Not asked again for this darner.exe and driver; -Preload yes runs it.'
+        Write-Host '  Not asked again for this luckyzx-build.exe and driver; -Preload yes runs it.'
     }
 }
 if ($rig.CommitFreeGB -lt $CommitTightGB -and -not (Read-YesNo 'Commit room is short and the game may run out of memory. Start anyway?' $true)) { Save-State $state; return }
@@ -823,7 +823,7 @@ $watchScript = {
     $tick = 0
     while (-not $Sync.Stop) {
         $gameMB = 0; $games = 0
-        foreach ($p in @(Get-Process darner -ErrorAction SilentlyContinue)) {
+        foreach ($p in @(Get-Process luckyzx-build -ErrorAction SilentlyContinue)) {
             $path = $null
             try { $path = $p.Path } catch { }
             if ($path -ne $RunnerPath) { continue }
@@ -851,7 +851,7 @@ $watchScript = {
             # this process's log shows frames being presented, and some seconds after that.
             if ($MakeBorderless -and -not $st.Done) {
                 if (-not $st.FramesAt) {
-                    $own = Get-ChildItem $LogsDir -Filter "darner-play-*-$($p.Id).log" -ErrorAction SilentlyContinue | Select-Object -First 1
+                    $own = Get-ChildItem $LogsDir -Filter "luckyzx-play-*-$($p.Id).log" -ErrorAction SilentlyContinue | Select-Object -First 1
                     if ($own -and (Select-String -LiteralPath $own.FullName -Pattern 'frame times:' -SimpleMatch -List -ErrorAction SilentlyContinue)) { $st.FramesAt = Get-Date }
                 }
                 $h = $p.MainWindowHandle
@@ -903,8 +903,8 @@ Write-Host 'Starting. F1 in the game: settings; F3: the stats panel.' -Foregroun
     $line
 }
 $code = $LASTEXITCODE
-# A restart from the F1 menu (or the first start's warm-up) is a new darner.exe: wait for it as well.
-while (@(Get-Process darner -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -eq $runner } catch { $false } }).Count) { Start-Sleep -Seconds 2 }
+# A restart from the F1 menu (or the first start's warm-up) is a new luckyzx-build.exe: wait for it as well.
+while (@(Get-Process luckyzx-build -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -eq $runner } catch { $false } }).Count) { Start-Sleep -Seconds 2 }
 $sync.Stop = $true
 [void]$ps.EndInvoke($handle)
 # The watcher runs in a runspace of its own; an error there would otherwise go unseen.
@@ -924,7 +924,7 @@ if ($doPreload) {
         $state = Read-State
         Set-StateValue $state 'preloaded' $preloadKey
         Save-State $state
-        Write-Line 'OK' ("shader preload complete ({0:N0} pipelines built in all); not asked again for this darner.exe and driver" -f $builtAfter)
+        Write-Line 'OK' ("shader preload complete ({0:N0} pipelines built in all); not asked again for this luckyzx-build.exe and driver" -f $builtAfter)
     } else {
         $why = if ($null -ne $sync.PreloadExit) { "ended with code $($sync.PreloadExit)" } else { 'did not report its end' }
         Write-Line 'WARN' ("shader preload stopped early ({0}): {1:N0} pipelines built so far, {2:N0} of them this time. The next start offers to go on." -f $why, $builtAfter, ($builtAfter - $builtBefore))
@@ -935,11 +935,11 @@ $extra = @{ Variant = $variant; CommitStartGB = $rig.CommitFreeGB; CommitLimitGB
 if ($null -ne $sync.MinCommitMB) {
     Write-Host ("  memory: {0:N1} GB of commit free at the start, {1:N1} GB at the least; the game held up to {2:N1} GB" -f $rig.CommitFreeGB, ($sync.MinCommitMB / 1024), ($sync.PeakGameMB / 1024))
 }
-$logs = @(Get-ChildItem (Join-Path $vhome 'logs') -Filter 'darner-play-*.log' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $began } | Sort-Object LastWriteTime)
+$logs = @(Get-ChildItem (Join-Path $vhome 'logs') -Filter 'luckyzx-play-*.log' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $began } | Sort-Object LastWriteTime)
 foreach ($l in $logs) {
     $s = Get-RunSummary $l.FullName
     Show-RunSummary $s
     Add-RunRow $s $Cores $extra
 }
 if ($logs.Count) { Write-Host ''; Write-Host "Runs so far: $runsFile (-Compare compares them by settings)" }
-else { Write-Host "darner.exe ended (code $code) without a new log in $(Join-Path $vhome 'logs')." }
+else { Write-Host "luckyzx-build.exe ended (code $code) without a new log in $(Join-Path $vhome 'logs')." }

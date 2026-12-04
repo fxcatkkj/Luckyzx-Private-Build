@@ -23,7 +23,7 @@ set "PICK=%~1"
 if not "%PICK%"=="" goto :run
 
 echo ================================================
-echo   Darner, DLSS + frame generation
+echo   Luckyzx Build, DLSS + frame generation
 echo   (RTX 50: frame generation 4x automatically)
 echo ================================================
 echo   1. Series X 1440p + DLSS Quality + frame gen   (recommended)

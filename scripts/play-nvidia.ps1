@@ -1,4 +1,4 @@
-# Starts your own copy of the title on Darner with the settings tested on an RTX 4070 SUPER (Series X profile,
+# Starts your own copy of the title on Luckyzx Build with the settings tested on an RTX 4070 SUPER (Series X profile,
 # 2560x1440 output, DLSS Quality when NVIDIA Streamline is set up).
 #
 #   .\scripts\play-nvidia.ps1 -Exe 'D:\MyDump\game_scarlett_master.exe'
@@ -109,7 +109,7 @@ if ($menu.Contains('DARNER_MENU_FRAMEGEN')) {
 }
 if ($menu['DARNER_MENU_FG_TYPE'] -in 'auto', 'dlss', 'fsr', 'fsr4') { $FgType = $menu['DARNER_MENU_FG_TYPE'] }
 # F1's FORCE 3X ON RTX 40: MFG Unlocker (github.com/dashdogy/MFG-Unlocker, someone else's MIT mod, fetched and
-# checked by scripts\get-mfg-unlocker.ps1) loaded by darner.exe, and 3x where frame generation is on at 2x. The
+# checked by scripts\get-mfg-unlocker.ps1) loaded by luckyzx-build.exe, and 3x where frame generation is on at 2x. The
 # layer keeps 2x if the card still reports one generated frame at most.
 if ($menu.Contains('DARNER_FORCE_MFG_RTX40')) { $ForceMfg = $menu['DARNER_FORCE_MFG_RTX40'] -eq '1' }
 if ($ForceMfg -and $timesWanted -eq 2) { $timesWanted = 3 }
@@ -183,13 +183,13 @@ if (-not $SeriesS) {
     if ($Res -eq '1440') { $settings.DARNER_NATIVE_1440P = '1' }
     elseif ($Res -eq '1080to1440') { $settings.DARNER_RENDER_1080P = '1' }
 }
-# Where darner.exe keeps NVIDIA's and AMD's files (its get-dlss and get-fsr, and its first start): DARNER_HOME,
-# else %LOCALAPPDATA%\darner. Looked in after this repository's own folders, as darner.exe looks there before
-# its own: without it, a PC set up with darner.exe ran this launcher without DLSS and said so only in this
+# Where luckyzx-build.exe keeps NVIDIA's and AMD's files (its get-dlss and get-fsr, and its first start): DARNER_HOME,
+# else %LOCALAPPDATA%\darner. Looked in after this repository's own folders, as luckyzx-build.exe looks there before
+# its own: without it, a PC set up with luckyzx-build.exe ran this launcher without DLSS and said so only in this
 # window (an RTX 5070 Ti, 2026-11-28: six measured runs with the title's own upscaling instead of DLSS Quality).
 $darnerHome = if ($env:DARNER_HOME) { $env:DARNER_HOME } else { Join-Path $env:LOCALAPPDATA 'darner' }
 if ($Dlss -ne 'off' -and $FgType -ne 'fsr4') {
-    # NVIDIA's files: where DARNER_STREAMLINE_DIR says, else where Get-NVIDIA-DLSS.cmd puts them, else darner.exe's.
+    # NVIDIA's files: where DARNER_STREAMLINE_DIR says, else where Get-NVIDIA-DLSS.cmd puts them, else luckyzx-build.exe's.
     $sl = if ($env:DARNER_STREAMLINE_DIR) { $env:DARNER_STREAMLINE_DIR } else {
         @((Join-Path $repo 'nvidia-sdk\Streamline\bin\x64'), (Join-Path $darnerHome 'nvidia-sdk\Streamline\bin\x64')) |
             Where-Object { Test-Path (Join-Path $_ 'sl.interposer.dll') } | Select-Object -First 1
@@ -214,7 +214,7 @@ if ($Dlss -ne 'off' -and $FgType -ne 'fsr4') {
         Write-Host "repository folder fetches them from NVIDIA once (about 70 MB); DARNER_STREAMLINE_DIR names another folder."
     }
 }
-# AMD's FidelityFX DLLs: where DARNER_FIDELITYFX_DIR says, else where Get-AMD-FSR.cmd puts them, else darner.exe's.
+# AMD's FidelityFX DLLs: where DARNER_FIDELITYFX_DIR says, else where Get-AMD-FSR.cmd puts them, else luckyzx-build.exe's.
 $fx = if ($env:DARNER_FIDELITYFX_DIR) { $env:DARNER_FIDELITYFX_DIR } else {
     @((Join-Path $repo 'amd-sdk\FidelityFX\bin'), (Join-Path $darnerHome 'amd-fidelityfx')) |
         Where-Object { Test-Path (Join-Path $_ 'amd_fidelityfx_framegeneration_dx12.dll') } | Select-Object -First 1
@@ -266,7 +266,7 @@ foreach ($k in $menu.Keys) {
     if ($k -eq 'DARNER_TEXTURE_ROOM_PERCENT') { $settings.Remove('DARNER_FRAMEGEN_ROOM_RESERVE') }
     if ($menu[$k]) { $settings[$k] = $menu[$k] } else { $settings.Remove($k) }
 }
-# F1's RAY TRACING row, as darner.exe play does it (play.rs): one of the two switches, over older
+# F1's RAY TRACING row, as luckyzx-build.exe play does it (play.rs): one of the two switches, over older
 # lines. Left out here, the choice never reached the game and the row showed nothing (#155).
 if ($menu['DARNER_MENU_RT'] -in 'off', 'software', 'hardware') {
     $settings.Remove('DARNER_BVH_BUILDER'); $settings.Remove('DARNER_HW_RT')
@@ -300,7 +300,7 @@ foreach ($k in $moreSettings.Keys) {
 }
 # A held mouse that is not put back in the middle stops at the window's edge, and with it the turning.
 if ($settings.DARNER_MOUSE_CAPTURE -eq '1' -and -not $settings.Contains('DARNER_MOUSE_WARP')) { $settings.DARNER_MOUSE_WARP = '1' }
-# Mouse and keyboard (F1, MOUSE AND KEYBOARD), as darner.exe play does it (play.rs): the keys and
+# Mouse and keyboard (F1, MOUSE AND KEYBOARD), as luckyzx-build.exe play does it (play.rs): the keys and
 # sensitivity in bindings.ini in %LOCALAPPDATA%\darner (DARNER_HOME if set), written with the
 # repository's defaults the first time, and the game started with it. Without that file named, the game
 # had no mouse and keyboard however the menu was set, and KEY BINDINGS asked to turn them on (#1369).
@@ -345,15 +345,15 @@ $settings.DARNER_MENU_CWD = $PWD.ProviderPath
 $settings.DARNER_MENU_ARGS = "-Exe `$env:DARNER_MENU_EXE -Build $Build$(if ($FrameGenReady -and -not $NoFrameGenReady) { ' -FrameGenReady' })$(if ($FixedStep) { ' -FixedStep' })" +
     $(if ($Splash) { " -Splash '$($Splash -replace "'", "''")'" }) + $(if ($NoPreloadWindow) { ' -NoPreloadWindow' })
 
-$darner = Join-Path $repo "target\$Build\darner.exe"
+$darner = Join-Path $repo "target\$Build\luckyzx-build.exe"
 if (-not (Test-Path $darner)) {
     # Not built yet: built here, once.
     if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { Write-Host "No $darner, and no cargo to build it with: install Rust (README), then start this again."; exit 1 }
     Write-Host 'Building the layer (a few minutes the first time) ...'
     Push-Location $repo
     try {
-        if ($Build -eq 'diag') { cargo build --locked --profile diag -p darner --features diagnostics }
-        else { cargo build --release --locked -p darner }
+        if ($Build -eq 'diag') { cargo build --locked --profile diag -p luckyzx-build --features diagnostics }
+        else { cargo build --release --locked -p luckyzx-build }
     } finally { Pop-Location }
     if (-not (Test-Path $darner)) { Write-Host "The build did not make $darner."; exit 1 }
 }
@@ -362,7 +362,7 @@ if (-not (Test-Path -LiteralPath $Exe)) { Write-Host "No $Exe."; exit 1 }
 # relative path would not be found (the check above looks from the folder the launcher was started in).
 $Exe = (Resolve-Path -LiteralPath $Exe).ProviderPath
 # Every translated shader is SM 6.6. Windows 10's own Direct3D 12 stops at 6.5, and with no D3D12\D3D12Core.dll
-# beside darner.exe it makes no device at all ("none"); `darner get-d3d12` fetches Microsoft's newer runtime
+# beside luckyzx-build.exe it makes no device at all ("none"); `darner get-d3d12` fetches Microsoft's newer runtime
 # there, as `darner play` does. Asked only while that folder is missing; nothing is fetched at 6.6 or above.
 if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $darner) 'D3D12\D3D12Core.dll'))) {
     $model = "$(& $darner shader-model 2>$null | Select-Object -Last 1)".Trim()
@@ -378,7 +378,7 @@ if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $darner) 'D3D12\
 # Play mode's own defaults (`darner play-defaults`, play.rs's SETTINGS) under this start's options, the F1 menu's
 # choices and -More: the two ways in start the game alike and cannot drift apart again (#205).
 $defaults = & $darner play-defaults 2>$null
-if ($LASTEXITCODE -ne 0 -or -not $defaults) { throw "$darner play-defaults gave no settings: rebuild darner.exe" }
+if ($LASTEXITCODE -ne 0 -or -not $defaults) { throw "$darner play-defaults gave no settings: rebuild luckyzx-build.exe" }
 foreach ($line in $defaults) {
     if ("$line" -match '^(DARNER_[A-Z0-9_]+)=(.*)$' -and -not $asked.ContainsKey($Matches[1])) { $settings[$Matches[1]] = $Matches[2] }
 }
@@ -396,18 +396,18 @@ if ($env:NVIDIA_ADA_MFG -eq '1') {
             throw "The optional Ada MFG host is missing $file in $hostDir"
         }
     }
-    $hostExe = Join-Path $hostDir 'darner.exe'
+    $hostExe = Join-Path $hostDir 'luckyzx-build.exe'
     if (-not (Test-Path -LiteralPath $hostExe) -or (Get-FileHash $darner).Hash -ne (Get-FileHash $hostExe).Hash) {
         Copy-Item -LiteralPath $darner -Destination $hostExe -Force -ErrorAction Stop
     }
     $darner = $hostExe
 }
 # Switches left over in this window are cleared; path settings and the card stay, as the launcher's KEPT
-# keeps them (apps\darner\src\play.rs; darner.toml gives the paths otherwise). Cleared, DARNER_HOME sent
+# keeps them (apps\luckyzx-build\src\play.rs; darner.toml gives the paths otherwise). Cleared, DARNER_HOME sent
 # the preload's and the game's caches to %LOCALAPPDATA% (#751).
 $paths = 'DARNER_MENU_PAD', 'DARNER_HOME', 'DARNER_ADAPTER', 'DARNER_CONFIG', 'DARNER_GAME_DIR', 'DARNER_CACHE_DIR', 'DARNER_DATA_DIR', 'DARNER_STREAMLINE_DIR', 'DARNER_FIDELITYFX_DIR', 'DARNER_LOG'
 Get-ChildItem Env:DARNER_* -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin $paths } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
-# Play mode's defaults that are part of the shader translation key (apps\darner\src\play.rs): without them
+# Play mode's defaults that are part of the shader translation key (apps\luckyzx-build\src\play.rs): without them
 # a cache made by `darner preload` is never hit and every shader is translated again in play (#4067).
 foreach ($k in 'DARNER_BVH_MISS', 'DARNER_NAN_SCRUB', 'DARNER_SAMPLED_MARKS') { if (-not $settings.ContainsKey($k)) { $settings[$k] = '1' } }
 foreach ($k in $settings.Keys) { Set-Item "Env:$k" $settings[$k] }
@@ -449,7 +449,7 @@ try {
         $writer.WriteLine("# $said"); Write-Host $said
         Complete-PreloadWindow $preloadWindow ('Preload {0} after {1:N1} min.' -f $how, $minutes) ($code -eq 0)
     }
-    # DLSS Enabler (winmm.dll beside darner.exe) stays off in a process with a console window or console output,
+    # DLSS Enabler (winmm.dll beside luckyzx-build.exe) stays off in a process with a console window or console output,
     # so the layer runs without a window and its output comes through a pipe.
     $env:VFG_BIN = $darner; $env:VFG_EXE = $Exe
     $psi = [Diagnostics.ProcessStartInfo]::new('cmd.exe', ('/d /s /c ""%VFG_BIN%" run "%VFG_EXE%" --console {0} --execute 2>&1"' -f $console))

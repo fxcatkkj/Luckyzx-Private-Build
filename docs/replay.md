@@ -5,14 +5,14 @@ layer sends to the card, and the memory it reads); a diagnostics build runs
 it again without the title, to see where the card's time goes and to try
 changes in seconds. Recording needs no diagnostics build (see Recording);
 replaying still does.
-Code: `crates/darner-gpu/src/replay`.
+Code: `crates/luckyzx-gpu/src/replay`.
 
 ## Recording
 
 Off unless `DARNER_RECORD` is set. The recorder is in the plain release build
-(`cargo build --release --locked -p darner`: the cargo feature `record`, on by
+(`cargo build --release --locked -p luckyzx-build`: the cargo feature `record`, on by
 default; `--no-default-features` leaves it out) and in the diagnostics build
-(`cargo build --locked --profile diag -p darner --features diagnostics`).
+(`cargo build --locked --profile diag -p luckyzx-build --features diagnostics`).
 Without the variable nothing is hooked. Replaying a capture (`darner replay`)
 needs the diagnostics build.
 
@@ -173,6 +173,6 @@ The `--diverge` family runs the recorded copies without the merge.
 - The card's clocks are the system's: other programs on the card change the
   times.
 
-Tests: `cargo test -p darner-gpu --features diagnostics` (`tests/replay.rs`
+Tests: `cargo test -p luckyzx-gpu --features diagnostics` (`tests/replay.rs`
 runs a small program and compares every byte; `DARNER_TEST_D3D_DEBUG=1` adds
 the debug layer) and `tests/replay_big.rs` (`--ignored`).

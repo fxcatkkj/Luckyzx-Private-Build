@@ -64,7 +64,7 @@ switch ($Mode) {
     '6' { $opts = @{ Dlss = 'performance'; FrameGen = $true; Fps = 1000 }; $what = 'EXTREME: Series X 2560x1440, DLSS Performance, frame generation 2x, no cap, big pools, High priority' }
 }
 $sl = Join-Path $repo 'nvidia-sdk\Streamline\bin\x64'
-$darner = Join-Path $repo 'target\release\darner.exe'
+$darner = Join-Path $repo 'target\release\luckyzx-build.exe'
 $fx = Join-Path $repo 'amd-sdk\FidelityFX\bin'
 
 # DLSS frame generation is RTX 40 and later; before it the layer falls back to AMD's FSR 3 (2x at most),
@@ -120,7 +120,7 @@ if ($Check) {
     Write-Host "HAGS:    $hagsText"
     exit 0
 }
-if (Get-Process darner -ErrorAction SilentlyContinue) { Write-Host 'The game is already running. Close it first.'; exit 1 }
+if (Get-Process luckyzx-build -ErrorAction SilentlyContinue) { Write-Host 'The game is already running. Close it first.'; exit 1 }
 
 # 2. Saves backup, verified file by file.
 if (-not $NoBackup) {
@@ -131,7 +131,7 @@ if (-not $NoBackup) {
     try {
         [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
         $config = if (Test-Path $darner) { & $darner config }
-                  else { cargo run --quiet --locked --release -p darner -- config }
+                  else { cargo run --quiet --locked --release -p luckyzx-build -- config }
         $dataLine = $config | Select-String '^data_dir\s+: (.+)$'
         if ($LASTEXITCODE -ne 0 -or -not $dataLine) { throw 'Could not determine the save directory for backup.' }
         $src = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
@@ -181,7 +181,7 @@ if ($opts.FrameGen -and $needsFsr -and -not $hasFsr) {
 }
 if ($hagsOff) { Write-Host 'Hardware-accelerated GPU scheduling is off: frame generation will not work until it is on.' }
 
-# 4. Start (play-nvidia.ps1 builds target\release\darner.exe the first time).
+# 4. Start (play-nvidia.ps1 builds target\release\luckyzx-build.exe the first time).
 if (-not (Test-Path $darner)) { Write-Host 'First start: building the layer, a few minutes ...' }
 Write-Host "Starting the game: $what"
 Write-Host 'In the game: F1 settings menu, F3 stats panel. Keep this window open while playing.'
@@ -219,7 +219,7 @@ if ($Mode -in @('5', '6')) {
         param($r)
         $end = (Get-Date).AddMinutes(15)
         while ((Get-Date) -lt $end) {
-            $p = Get-Process darner -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$r*" }
+            $p = Get-Process luckyzx-build -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$r*" }
             if ($p) { $p | ForEach-Object { $_.PriorityClass = 'High' }; break }
             Start-Sleep -Seconds 2
         }

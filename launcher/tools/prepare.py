@@ -17,7 +17,7 @@ SDK_HASH = '70489669c2bbeaf318b62d72b0ac3e753d521387bfc848c9763791c4e920bfcc'
 SOURCE_ROOTS = {'apps', 'crates', 'xtask', '.cargo'}
 SOURCE_FILES = {
     'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.darner-root',
-    'LICENSE', 'CREDITS.md', 'README.md', 'bindings.ini', 'darner.example.toml',
+    'LICENSE', 'CREDITS.md', 'README.md', 'bindings.ini', 'luckyzx.example.toml',
     'scripts/get-amd-fsr.ps1', 'scripts/get-d3d12.ps1',
     'scripts/get-mfg-unlocker.ps1', 'scripts/get-nvidia-sdks.ps1',
     'scripts/play-nvidia.ps1',

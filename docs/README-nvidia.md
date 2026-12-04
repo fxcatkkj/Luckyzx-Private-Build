@@ -57,15 +57,15 @@ What is known to be wrong:
 ```powershell
 git clone https://codefloe.com/TrustNo1/Darner
 cd Darner
-cargo build --release --locked -p darner
+cargo build --release --locked -p luckyzx-build
 ```
 
 The diagnostics build (frame timelines, captures, GPU timing) is optional:
-`cargo build --locked --profile diag -p darner --features diagnostics`.
+`cargo build --locked --profile diag -p luckyzx-build --features diagnostics`.
 
 ## Set up
 
-1. **Point it at your copy.** Copy `darner.example.toml` to `darner.toml` (git-ignored) and set `game_dir` to
+1. **Point it at your copy.** Copy `luckyzx.example.toml` to `darner.toml` (git-ignored) and set `game_dir` to
    your dump's folder. Keep your files **outside** this repository; the tools refuse otherwise.
 
    ```toml
@@ -183,7 +183,7 @@ commit and its author.
   (with Spexivus, joroyt and tightfall), Joshua Odom, **Geckomacabre** and **cxy0072019-sketch**.
 - **[XCL](https://github.com/ivall/xcl)** (GPL-2.0-only) was read for how the same title behaves under another
   layer. One part was ported from it (the decoder and emulation of console-only CPU instructions,
-  `crates/darner-loader/src/console_insn.rs`); its licence does not combine with this project's, so
+  `crates/luckyzx-loader/src/console_insn.rs`); its licence does not combine with this project's, so
   that part is to be replaced or removed.
 - NVIDIA Streamline, DLSS and Reflex are NVIDIA's; they are loaded at run time from a folder you supply.
 - Much of this fork's code was written with [Claude Code](https://claude.com/claude-code).

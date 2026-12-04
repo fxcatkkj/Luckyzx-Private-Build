@@ -42,7 +42,7 @@ channels (65; refused on purpose, a store of two channels says nothing about the
 view), an address not from a root parameter (52), a lane mask whose lanes depend on
 its own value (42), a structured buffer of unknown stride (24), a typed buffer
 store of some channels or at an offset (21).
-(`DARNER_TEST_PSO_DIR=<dir> cargo test --release -p darner-gpu --lib -- --ignored
+(`DARNER_TEST_PSO_DIR=<dir> cargo test --release -p luckyzx-gpu --lib -- --ignored
 --nocapture loose_compute_dumps_translate` counts them again.)
 
 ## 0x1c8: a graphics pipeline (not read)

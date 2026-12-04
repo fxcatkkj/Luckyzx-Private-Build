@@ -62,15 +62,15 @@ cargo test --workspace --all-features --locked -- --test-threads=1
 For the oracle, set `DARNER_ORACLE_RUNS=200` and `DARNER_ORACLE_SEED=1` or `2`, leave `DARNER_ORACLE_AVOID` unset, then run:
 
 ```text
-cargo test -p darner-shader --lib --locked oracle_fuzz -- --ignored --nocapture --test-threads=1
+cargo test -p luckyzx-shader --lib --locked oracle_fuzz -- --ignored --nocapture --test-threads=1
 ```
 
 For each memory test use its own process; repeat with relay switches unset and with `DARNER_RELAY=2`, `DARNER_RELAY_COPY=1`:
 
 ```text
-cargo test -p darner-gpu --lib --locked memory_bench_pressure_lets_idle_go -- --ignored --nocapture --test-threads=1
-cargo test -p darner-gpu --lib --locked memory_bench_reclaims_and_regrows_with_correct_bytes -- --ignored --nocapture --test-threads=1
-cargo test -p darner-gpu --lib --locked memory_bench_steady_state -- --ignored --nocapture --test-threads=1
+cargo test -p luckyzx-gpu --lib --locked memory_bench_pressure_lets_idle_go -- --ignored --nocapture --test-threads=1
+cargo test -p luckyzx-gpu --lib --locked memory_bench_reclaims_and_regrows_with_correct_bytes -- --ignored --nocapture --test-threads=1
+cargo test -p luckyzx-gpu --lib --locked memory_bench_steady_state -- --ignored --nocapture --test-threads=1
 ```
 
 Set `DARNER_MEMBENCH_STRICT=1` for the pressure test. It simulates 1 GiB free RAM in the layer's test-only accounting; it does not exhaust physical RAM. Repeat with `DARNER_IDLE_RECLAIM=0` for the negative control. Do not run these singleton/allocator benchmarks together in one process.

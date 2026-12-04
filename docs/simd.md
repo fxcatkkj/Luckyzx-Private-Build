@@ -2,7 +2,7 @@
 
 Darner requires AVX2. That does not change here. The title's own code
 uses it, and `darner-gpu` already has hand-written AVX2 in its hottest
-paths. `crates/darner-simd` holds the kernels that more than one place can
+paths. `crates/luckyzx-simd` holds the kernels that more than one place can
 share. Each kernel sits beside a scalar reference, and the vector version
 must give the same result.
 
@@ -45,7 +45,7 @@ Callers take a kernel table once per buffer, never per element.
 These are bit-exact because Rust does not contract `a * b + c` into a fused
 operation. Each lane therefore does the reference's multiplies, adds and
 subtracts in the same order. This holds for infinities, NaN and subnormals
-too, and `crates/darner-simd/tests/float.rs` checks it.
+too, and `crates/luckyzx-simd/tests/float.rs` checks it.
 
 ## AVX2 that was already there
 
@@ -86,8 +86,8 @@ were left undone on purpose, to avoid unverified changes:
 
 ## Tests
 
-- `cargo test -p darner-simd`: the dispatch rules (baseline override, refused requests, the `0` and `1` switch semantics), and differential tests of every kernel against its reference. The tests cover every length to a few vectors, unaligned starts, a difference at every position, and special float values.
-- `cargo test -p darner-gpu --lib changed_runs`: the runs are the same with the vector scans.
-- `cargo test -p darner-hle --lib convolve`: the FFT in both directions and the convolution over several blocks give the same output, bit for bit, on both kernel sets.
+- `cargo test -p luckyzx-simd`: the dispatch rules (baseline override, refused requests, the `0` and `1` switch semantics), and differential tests of every kernel against its reference. The tests cover every length to a few vectors, unaligned starts, a difference at every position, and special float values.
+- `cargo test -p luckyzx-gpu --lib changed_runs`: the runs are the same with the vector scans.
+- `cargo test -p luckyzx-hle --lib convolve`: the FFT in both directions and the convolution over several blocks give the same output, bit for bit, on both kernel sets.
 
 A processor without the extension skips the differential tests.

@@ -72,8 +72,8 @@ card tens of milliseconds a pass (`shadow.rs:180-187`).
 
 ## 1. Method and limits
 
-- **Read.** `crates/darner-gpu/src` (118,000 lines by `wc`), the parts of
-  `darner-hle`, `darner-shader` and `apps/darner` that bear on it, and
+- **Read.** `crates/luckyzx-gpu/src` (118,000 lines by `wc`), the parts of
+  `darner-hle`, `darner-shader` and `apps/luckyzx-build` that bear on it, and
   every file in `docs/`. Six parallel read passes by area, then the
   findings that carry a recommendation were checked against the code by
   hand. Statements below are from the code unless marked *inferred*.
@@ -122,7 +122,7 @@ so do the comments at `host.rs:2974` and `shadow.rs:968`. They are stale
 
 **"Dirty-mark atomics are injected into shaders."** Upstream marks pages in
 a bitmap from inside translated shaders (pull request 2958 there). This
-tree does not. Nothing in `crates/darner-shader` emits write tracking; the
+tree does not. Nothing in `crates/luckyzx-shader` emits write tracking; the
 only mention is a comment that names the idea as not built
 (`shadow.rs:3553`). Here a range is declared when a draw binds a writable
 view (`Shadow::gpu_writes`, `shadow.rs:3556`), and a compute pass of the
@@ -650,7 +650,7 @@ a block has none", and passes with `!reserved` on the pool branch. So the
 switch has in fact never taken effect in a run with the pool on, and what
 `DARNER_LEVELS_ON_DEMAND=1` does in the title is now, for the first time,
 there to be measured: the launchers still set it to 0. Check on the card:
-`cargo test -p darner-gpu --release -- --ignored levels_on_demand
+`cargo test -p luckyzx-gpu --release -- --ignored levels_on_demand
 --nocapture` with `DARNER_TILES_TEST_CARD=1`, which wants the D3D12 debug
 layer.
 
@@ -1059,7 +1059,7 @@ installed here.
 
 ### 10.2 The bus (`host::bus`, added on the branch)
 
-`cargo test -p darner-gpu --release --lib host::bus -- --ignored
+`cargo test -p luckyzx-gpu --release --lib host::bus -- --ignored
 --nocapture`. Each of 4,194,304 threads reads, or stores, 64 bytes of its
 own of a 256 MiB buffer, four times over, between two timestamps of the
 card; the median of seven runs; two runs of the whole agreed within 1 %.
@@ -1096,7 +1096,7 @@ steps of CI as CI runs them (`.github/workflows/ci.yml`):
 
 That one is not of the branch: `cargo xtask policy` names
 `bindings.ini: file type not on the allowlist`, a file of the repository's
-root that `apps/darner/src/play.rs` includes. It fails on `32ecacf` the
+root that `apps/luckyzx-build/src/play.rs` includes. It fails on `32ecacf` the
 same way. An exception in `xtask/src/policy.rs` is the project owner's to
 enter (`docs/asset-policy.md`), so the branch leaves it.
 
@@ -1108,7 +1108,7 @@ and with all features `descriptor.rs:1234`. The branch puts the four
 right, each as the lint asks and with no change of what the code does.
 
 Not run: anything through `darner.exe` (blocked, as above), and a second
-build of the tests alone (`cargo test -p darner-gpu --lib` makes another
+build of the tests alone (`cargo test -p luckyzx-gpu --lib` makes another
 program, which Windows also refused).
 
 ### 10.4 On `923e38c`, where the branch now stands
@@ -1130,7 +1130,7 @@ program, which Windows also refused).
 | xtask | 6 | 1 | 0 |
 
 The one failure is `repository_passes_policy`, and not of the branch:
-`crates/darner-shader/src/emit/lower.rs: 667523 bytes exceeds the
+`crates/luckyzx-shader/src/emit/lower.rs: 667523 bytes exceeds the
 655360-byte limit`, as on `923e38c` itself.
 
 **Where a small submission's refreshes go** (`frame_of_refreshes` again,

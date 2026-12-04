@@ -170,145 +170,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "darner"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "clap",
- "darner-core",
- "darner-formats",
- "darner-game",
- "darner-hle",
- "darner-loader",
- "darner-pe",
- "darner-shader",
- "memchr",
- "tempfile",
- "walkdir",
- "windows-sys",
-]
-
-[[package]]
-name = "darner-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "serde",
- "tempfile",
- "thiserror",
- "toml",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "darner-formats"
-version = "0.1.0"
-
-[[package]]
-name = "darner-game"
-version = "0.1.0"
-dependencies = [
- "darner-core",
- "darner-formats",
- "darner-loader",
- "memchr",
- "thiserror",
- "tracing",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "darner-gpu"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "darner-formats",
- "darner-pipeline",
- "darner-shader",
- "darner-simd",
- "mimalloc",
- "tempfile",
- "tracing",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "darner-hle"
-version = "0.1.0"
-dependencies = [
- "darner-core",
- "darner-formats",
- "darner-gpu",
- "darner-loader",
- "darner-pe",
- "darner-simd",
- "opus-pure",
- "tempfile",
- "tracing",
- "tracing-subscriber",
- "windows",
- "windows-core",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "darner-loader"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "darner-core",
- "darner-pe",
- "tempfile",
- "thiserror",
- "tracing",
- "windows-sys",
-]
-
-[[package]]
-name = "darner-pe"
-version = "0.1.0"
-dependencies = [
- "object",
- "thiserror",
-]
-
-[[package]]
-name = "darner-pipeline"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "darner-core",
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "darner-shader"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "thiserror",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "darner-simd"
-version = "0.1.0"
-dependencies = [
- "tracing",
-]
-
-[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -407,6 +268,145 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "luckyzx-build"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "clap",
+ "luckyzx-core",
+ "luckyzx-formats",
+ "luckyzx-game",
+ "luckyzx-hle",
+ "luckyzx-loader",
+ "luckyzx-pe",
+ "luckyzx-shader",
+ "memchr",
+ "tempfile",
+ "walkdir",
+ "windows-sys",
+]
+
+[[package]]
+name = "luckyzx-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "tempfile",
+ "thiserror",
+ "toml",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "luckyzx-formats"
+version = "0.1.0"
+
+[[package]]
+name = "luckyzx-game"
+version = "0.1.0"
+dependencies = [
+ "luckyzx-core",
+ "luckyzx-formats",
+ "luckyzx-loader",
+ "memchr",
+ "thiserror",
+ "tracing",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "luckyzx-gpu"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "luckyzx-formats",
+ "luckyzx-pipeline",
+ "luckyzx-shader",
+ "luckyzx-simd",
+ "mimalloc",
+ "tempfile",
+ "tracing",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "luckyzx-hle"
+version = "0.1.0"
+dependencies = [
+ "luckyzx-core",
+ "luckyzx-formats",
+ "luckyzx-gpu",
+ "luckyzx-loader",
+ "luckyzx-pe",
+ "luckyzx-simd",
+ "opus-pure",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
+ "windows",
+ "windows-core",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "luckyzx-loader"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "luckyzx-core",
+ "luckyzx-pe",
+ "tempfile",
+ "thiserror",
+ "tracing",
+ "windows-sys",
+]
+
+[[package]]
+name = "luckyzx-pe"
+version = "0.1.0"
+dependencies = [
+ "object",
+ "thiserror",
+]
+
+[[package]]
+name = "luckyzx-pipeline"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "luckyzx-core",
+ "tempfile",
+ "tracing",
+]
+
+[[package]]
+name = "luckyzx-shader"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "thiserror",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "luckyzx-simd"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+]
 
 [[package]]
 name = "matchers"

@@ -62,11 +62,11 @@ $script:PreloadWindowUi = {
     param($sync)
     try {
         Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-        if (-not ('DarnerPreloadNative' -as [type])) {
+        if (-not ('LuckyzxPreloadNative' -as [type])) {
             Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class DarnerPreloadNative {
+public static class LuckyzxPreloadNative {
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool ReleaseCapture();
     [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
@@ -75,7 +75,7 @@ public static class DarnerPreloadNative {
 '@
         }
         # Sharp text at any display scale (the console is another process: it is not affected).
-        [void][DarnerPreloadNative]::SetProcessDPIAware()
+        [void][LuckyzxPreloadNative]::SetProcessDPIAware()
         [Windows.Forms.Application]::EnableVisualStyles()
 
         $ink = [Drawing.Color]::FromArgb(255, 18, 7, 30)        # the splash's own dark purple
@@ -170,7 +170,7 @@ public static class DarnerPreloadNative {
         $form.FormBorderStyle = 'None'
         $form.StartPosition = 'CenterScreen'
         $form.ClientSize = New-Object Drawing.Size($W, $H)
-        $form.Text = 'Darner: preloading shaders'
+        $form.Text = 'Luckyzx Build: preloading shaders'
         $form.BackColor = $ink
         $form.KeyPreview = $true
         $form.GetType().GetProperty('DoubleBuffered', [Reflection.BindingFlags]'Instance,NonPublic').SetValue($form, $true, $null)
@@ -186,11 +186,11 @@ public static class DarnerPreloadNative {
             if ($sync.Phase -ne 'preload' -or $sync.Skipped) { return }
             $answer = [Windows.Forms.MessageBox]::Show($form,
                 "Stop the preload and start the game now?`n`nWhat is done so far is kept: the next preload goes on from there.",
-                'Darner', 'YesNo', 'Question')
+                'Luckyzx Build', 'YesNo', 'Question')
             if ($answer -ne 'Yes' -or $sync.Phase -ne 'preload') { return }
             $sync.Skipped = $true
             # `darner preload` is the launcher's child; /T takes the pipeline processes it started with it.
-            Get-CimInstance Win32_Process -Filter "ParentProcessId=$($sync.HostPid) AND Name='darner.exe'" -ErrorAction SilentlyContinue |
+            Get-CimInstance Win32_Process -Filter "ParentProcessId=$($sync.HostPid) AND Name='luckyzx-build.exe'" -ErrorAction SilentlyContinue |
                 ForEach-Object { & taskkill.exe /T /F /PID $_.ProcessId 2>&1 | Out-Null }
             $form.Invalidate()
         }
@@ -294,14 +294,14 @@ public static class DarnerPreloadNative {
             if ($e.Button -ne 'Left') { return }
             if ($view.SkipRect -and $view.SkipRect.Contains([single]$e.X, [single]$e.Y)) { & $skip; return }
             # Anywhere else drags the window.
-            [void][DarnerPreloadNative]::ReleaseCapture()
-            [void][DarnerPreloadNative]::SendMessage($form.Handle, 0xA1, [IntPtr]2, [IntPtr]::Zero)
+            [void][LuckyzxPreloadNative]::ReleaseCapture()
+            [void][LuckyzxPreloadNative]::SendMessage($form.Handle, 0xA1, [IntPtr]2, [IntPtr]::Zero)
         })
         $form.Add_KeyDown({ param($sender, $e) if ($e.KeyCode -eq 'Escape') { & $skip } })
         $form.Add_HandleCreated({
             # Windows 11's rounded corners (DWMWA_WINDOW_CORNER_PREFERENCE = round); refused, harmlessly, on 10.
             $round = 2
-            [void][DarnerPreloadNative]::DwmSetWindowAttribute($form.Handle, 33, [ref]$round, 4)
+            [void][LuckyzxPreloadNative]::DwmSetWindowAttribute($form.Handle, 33, [ref]$round, 4)
         })
         # In front once when it opens (Windows may otherwise keep it behind the window in use), not after: a
         # long preload leaves the PC free for other things.
@@ -324,7 +324,7 @@ public static class DarnerPreloadNative {
                 if (-not $view.WaitFrom) { $view.WaitFrom = $now }
                 if (-not $view.Fading -and $now -ge $view.NextCheck) {
                     $view.NextCheck = $now.AddSeconds(1)
-                    $game = Get-Process darner -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+                    $game = Get-Process luckyzx-build -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
                     if ($game -or ($now - $view.WaitFrom).TotalSeconds -gt 180) { $view.Fading = $true }
                 }
                 if ($view.Fading) {
@@ -370,7 +370,7 @@ function Start-PreloadWindow([string]$Splash, [string]$Icon, [string]$StateFile)
     }
 }
 
-# Reads one line of `darner preload` (apps/darner/src/translate.rs `precompile`, warm.rs `run` and
+# Reads one line of `darner preload` (apps/luckyzx-build/src/translate.rs `precompile`, warm.rs `run` and
 # `into_library` print them).
 function Update-PreloadWindow($sync, [string]$Line) {
     if (-not $sync) { return }

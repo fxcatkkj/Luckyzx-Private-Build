@@ -6,10 +6,24 @@ It shows current system commit and the limit. Free physical RAM can remain
 while committed memory is near its limit. A Windows page file raises that
 limit. See [Microsoft's page file guidance](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/how-to-determine-the-appropriate-page-file-size-for-64-bit-versions-of-windows).
 
+## Measuring texture memory in Luckyzx Build 3.2.4
+
+On hosts with less than 24 GiB of physical RAM, each worker keeps up to 4 MiB
+for small texture reads. All workers share one spare for larger reads up to
+32 MiB. Active reads can exceed those limits until they finish.
+
+With eight workers each reading 16 MiB concurrently, the previous implementation
+retained 128 MiB after the reads. The same workload retained 16 MiB with the
+shared spare. These figures measure idle buffer capacity. To compare total game
+memory, run both versions on the same save, route, settings and driver with warm
+shader caches. Record the runtime process's private bytes, private working set
+and dedicated/shared GPU memory after loading and after each lap. Keep frame
+times alongside the memory figures so paging or stutter is visible.
+
 ## Check the failure
 
 In Event Viewer, check **Windows Logs > System** for **Resource-Exhaustion-Detector,
-event 2004** near the exit. In the Darner log, look for `memory allocation of`
+event 2004** near the exit. In the Luckyzx Build log, look for `memory allocation of`
 or `left to commit`. An application error with `0xc0000409` needs context:
 the allocation failure and the system event can identify a Rust out-of-memory
 abort. For GPU pressure, check **Dedicated GPU memory** and **Shared GPU memory**
@@ -53,7 +67,7 @@ initial test small. The following command uses the title's upscaler and a
 F1 preferences can override launcher options.
 
 ```powershell
-.\target\release\darner.exe play 'D:\Games\MyDump\game_scarlett_master.exe' --series-s --dlss off --no-framegen-ready --fps 30
+.\target\release\luckyzx-build.exe play 'D:\Games\MyDump\game_scarlett_master.exe' --series-s --dlss off --no-framegen-ready --fps 30
 ```
 
 On a card with 4 GB or less, also set `DARNER_CARD_ROOM_FOR_TARGETS_MB=768`:

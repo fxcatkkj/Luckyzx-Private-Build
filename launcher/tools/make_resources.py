@@ -64,8 +64,8 @@ for size, png in icons:
     directory.extend(struct.pack('<BBBBHHII', size % 256, size % 256, 0, 0, 1, 32, len(png), offset))
     offset += len(png)
 (media / 'lucky.ico').write_bytes(directory + b''.join(png for _, png in icons))
-game_strings = dict(strings, FileDescription='Lucky Build', ProductName='Lucky Build',
-                    InternalName='Lucky Build', OriginalFilename='Lucky Build.exe')
+game_strings = dict(strings, FileDescription='Luckyzx Build', ProductName='Luckyzx Build',
+                    InternalName='Luckyzx Build', OriginalFilename='Luckyzx Build.exe')
 game_values = b''.join(pad(block(k,wide(v),text=True)) for k,v in game_strings.items())
 game_version = block('VS_VERSION_INFO',fixed,pad(block('StringFileInfo',children=block('040904b0',children=game_values,text=True),text=True))+block('VarFileInfo',children=block('Translation',struct.pack('<HH',0x409,1200)),text=True))
 resources={10:{100:game_version},3:{i+1:b for i,(_,b) in enumerate(icons)},14:{1:group},16:{1:version},24:{1:manifest}}
