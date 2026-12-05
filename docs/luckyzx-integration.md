@@ -93,3 +93,9 @@ A página Atividade exibe a RAM residente do processo do jogo, seus bytes
 privados e o maior valor privado observado nas amostras de cinco segundos.
 O histórico atualiza as linhas visíveis e permite filtrar por tipo. Fechar
 ou ocultar a aba deixa a sessão e a instalação em execução.
+
+## Perfil Radeon e sessões na 3.2.5
+
+ReVIctory lê as texturas de vídeo no envio das listas para acompanhar a rotação dos buffers do Bink. A Luckyzx aplica esse princípio ao seu caminho próprio de upload de planos R8 enquanto um vídeo está aberto em AMD. Em cenas renderizadas pelo jogo, continuam valendo os passes de animação e o cache normal. A RX 6600 também passa a usar a decisão automática de residência por nível de textura, baseada no orçamento DXGI e no suporte a recursos esparsos de nível 2. O mapeamento direto do VIctory-xmem depende de Mesa/RADV modificado no Linux.
+
+Na abertura do painel, um código de uso único expira após dois minutos. O serviço valida a origem e troca esse código pela credencial da aba. O arquivo de estado do serviço guarda apenas a versão. Uma segunda abertura pede ao processo ativo que abra o navegador. O código Rust continua incluído para a compilação local.

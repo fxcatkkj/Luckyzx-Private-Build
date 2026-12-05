@@ -17,12 +17,10 @@ import (
 	"mime"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -31,23 +29,7 @@ import (
 var bundled embed.FS
 
 type serviceInfo struct {
-	URL     string `json:"url"`
-	Token   string `json:"token"`
-	PID     int    `json:"pid"`
 	Version string `json:"version"`
-}
-
-func validService(svc serviceInfo) bool {
-	u, err := url.Parse(svc.URL)
-	if err != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" ||
-		u.User != nil || u.Path != "/" || u.RawQuery != "" || u.Fragment != "" {
-		return false
-	}
-	if port, err := strconv.ParseUint(u.Port(), 10, 16); err != nil || port == 0 {
-		return false
-	}
-	key, err := hex.DecodeString(svc.Token)
-	return err == nil && len(key) == 32 && svc.Version != ""
 }
 
 func main() {
@@ -90,23 +72,14 @@ func run() error {
 			b, er := os.ReadFile(filepath.Join(data, "service.json"))
 			if er == nil {
 				var svc serviceInfo
-				if json.Unmarshal(b, &svc) == nil && validService(svc) {
-					req, _ := http.NewRequest("GET", svc.URL+"api/ping", nil)
-					req.Header.Set("X-Launcher-Token", svc.Token)
-					c := http.Client{Timeout: time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}
-					resp, er := c.Do(req)
-					if er == nil {
-						resp.Body.Close()
-						if resp.StatusCode == 200 {
-							if svc.Version != Version {
-								return fmt.Errorf("O Luckyzx %s ainda está ativo. Encerre o serviço pelo painel antigo e abra o Luckyzx %s novamente.", svc.Version, Version)
-							}
-							if *noBrowser {
-								return nil
-							}
-							return openURL(svc.URL + "#session=" + svc.Token)
-						}
+				if json.Unmarshal(b, &svc) == nil && svc.Version != "" {
+					if svc.Version != Version {
+						return fmt.Errorf("O Luckyzx %s ainda está ativo. Encerre o serviço pelo painel antigo e abra o Luckyzx %s novamente.", svc.Version, Version)
 					}
+					if *noBrowser {
+						return nil
+					}
+					return requestPanel(data)
 				}
 			}
 			time.Sleep(200 * time.Millisecond)
@@ -131,7 +104,7 @@ func run() error {
 	defer listener.Close()
 	a.host = listener.Addr().String()
 	url := "http://" + a.host + "/"
-	if e = atomicJSON(filepath.Join(data, "service.json"), serviceInfo{url, a.token, os.Getpid(), Version}); e != nil {
+	if e = atomicJSON(filepath.Join(data, "service.json"), serviceInfo{Version: Version}); e != nil {
 		return e
 	}
 	defer os.Remove(filepath.Join(data, "service.json"))
@@ -140,11 +113,30 @@ func run() error {
 	go func() { serverErr <- srv.Serve(listener) }()
 	go a.initialDetect()
 	a.log("info", "Luckyzx Web v"+Version+" pronto. Fechar a aba mantém o serviço ativo; use Encerrar no painel para sair.")
-	if *noBrowser {
-		fmt.Println(url + "#session=" + a.token)
-	} else if e = openURL(url + "#session=" + a.token); e != nil {
-		showError("O navegador não abriu automaticamente. Cole este endereço no navegador:\n\n" + url + "#session=" + a.token)
+	openPanel := func(printOnly bool) error {
+		link, err := a.newPanelLink(url)
+		if err != nil {
+			return err
+		}
+		if printOnly {
+			fmt.Println(link)
+			return nil
+		}
+		if err = openURL(link); err != nil {
+			showError("Abra este endereço no navegador em até dois minutos:\n\n" + link)
+		}
+		return nil
 	}
+	if e = openPanel(*noBrowser); e != nil {
+		return e
+	}
+	reopenCtx, stopReopen := context.WithCancel(context.Background())
+	defer stopReopen()
+	go watchPanelRequests(reopenCtx, data, func() {
+		if err := openPanel(false); err != nil {
+			a.log("error", err.Error())
+		}
+	})
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt)
 	defer signal.Stop(signals)
@@ -201,6 +193,10 @@ func (a *App) handler() http.Handler {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
 		if r.Host != a.host {
 			http.Error(w, "Host inválido", 403)
+			return
+		}
+		if r.URL.Path == "/api/open-panel" {
+			a.exchangePanelLink(w, r)
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/api/") {

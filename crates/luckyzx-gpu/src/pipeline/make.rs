@@ -109,7 +109,7 @@ pub(crate) struct Pending {
 fn named(shaders: &[Arc<Shader>], name: &[u8]) -> bool {
     shaders
         .iter()
-        .any(|s| s.stage == "compute" && s.container.windows(name.len()).any(|w| w == name))
+        .any(|s| s.stage == "compute" && memchr::memmem::find(&s.container, name).is_some())
 }
 
 /// The compute programs that take 7 to 30 s each to make on a cold cache,
@@ -140,7 +140,7 @@ enum DeadRtKind {
 }
 
 fn dead_rt_kind(container: &[u8]) -> Option<DeadRtKind> {
-    let has = |needle: &[u8]| container.windows(needle.len()).any(|w| w == needle);
+    let has = |needle: &[u8]| memchr::memmem::find(container, needle).is_some();
     if has(b"CSComputeSkinning") {
         Some(DeadRtKind::Skin)
     } else if has(b"CSGenerateHairVB") {

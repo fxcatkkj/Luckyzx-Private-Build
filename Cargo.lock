@@ -329,6 +329,7 @@ dependencies = [
  "luckyzx-pipeline",
  "luckyzx-shader",
  "luckyzx-simd",
+ "memchr",
  "mimalloc",
  "tempfile",
  "tracing",

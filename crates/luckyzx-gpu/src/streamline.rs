@@ -1932,6 +1932,10 @@ fn note_movie_plane_at(frame: u64) {
     BINK_IDLE_UNTIL_MS.fetch_max(crate::host::now_ms().saturating_add(BINK_IDLE_HOLD_MS), AcqRel);
 }
 
+pub(crate) fn bink_open() -> bool {
+    BINK_MOVIES_OPEN.load(Acquire) != 0
+}
+
 /// A CPU-written plane upload is only a movie plane while a Bink movie is
 /// actually open. The latest retest's ordinary UI alpha textures were noted on
 /// nearly every frame ("a CPU-written alpha movie plane was recognised" at

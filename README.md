@@ -16,7 +16,7 @@
 3. Selecione **Preparar instalação**. Na primeira vez, reserve 35 GB livres e mantenha a conexão ativa para a compilação local e o download das ferramentas necessárias.
 4. Quando a instalação terminar, abra o jogo pela **Biblioteca**.
 
-Ao atualizar, encerre o serviço antigo pelo botão de energia e abra o executável novo. A versão 3.2.4 recompila o runtime local e reaproveita a pasta configurada e os saves.
+Ao atualizar, encerre o serviço antigo pelo botão de energia e abra o executável novo. A versão 3.2.5 recompila o runtime local e reaproveita a pasta configurada e os saves.
 
 ## Compatibilidade
 

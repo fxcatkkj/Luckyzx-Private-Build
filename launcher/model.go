@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const Version = "3.2.4"
+const Version = "3.2.5"
 const GameExe = "game_scarlett_master.exe"
 
 var gameFiles = []string{GameExe, "shaders.rpf", "common.rpf", "appdata0.rpf", "textures.rpf", "amd_fidelityfx_loader_xbox.dll", "bink2scarlett.dll", "libhttpclient.gdk.dll", "xboxbvhbuilder.dll"}
@@ -22,7 +22,7 @@ var gameFiles = []string{GameExe, "shaders.rpf", "common.rpf", "appdata0.rpf", "
 const runtimeID = "luckyzx"
 
 // Launcher updates can reuse the verified binary when the embedded source is identical.
-var runtimeVersions = map[string]string{runtimeID: "3.2.4"}
+var runtimeVersions = map[string]string{runtimeID: "3.2.5"}
 
 type Settings struct {
 	InstallTools bool   `json:"install_tools"`
@@ -191,17 +191,18 @@ type Persistent struct {
 	FirstSeen int64                `json:"first_seen"`
 }
 type App struct {
-	mu          sync.Mutex
-	data        string
-	p           Persistent
-	hw          Hardware
-	logs        []LogLine
-	seq         int64
-	token, host string
-	cancel      func()
-	shutting    bool
-	stop        chan struct{}
-	demo        bool
+	mu           sync.Mutex
+	data         string
+	p            Persistent
+	hw           Hardware
+	logs         []LogLine
+	seq          int64
+	token, host  string
+	panelTickets map[string]time.Time
+	cancel       func()
+	shutting     bool
+	stop         chan struct{}
+	demo         bool
 }
 
 func atomicJSON(path string, v any) error {

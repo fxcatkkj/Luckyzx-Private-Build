@@ -2464,6 +2464,8 @@ fn execute(request: &Request, landed: impl FnOnce()) -> Result<(), HRESULT> {
     let source = if bc != 0 && options & ZLIB != 0 {
         let mut packed = Scratch::zeroed(request.intermediate_size as usize);
         let n = inflate(&source, &mut packed).map_err(|hr| fail(hr, "zlib"))?;
+        // The scattered destination can now reuse the compressed file buffer.
+        drop(source);
         packed.truncate(n);
         Held::Scratch(packed)
     } else {

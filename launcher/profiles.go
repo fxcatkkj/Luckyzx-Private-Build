@@ -105,6 +105,10 @@ func runtimeEnv(s Settings, h Hardware, root, data, logfile string) ([]string, P
 	set("CONFIG", filepath.Join(data, "runtime-local", runtimeID, "launcher.toml"))
 	set("GAME_DIR", filepath.Dir(s.Game))
 	set("DATA_DIR", filepath.Join(data, "saves", runtimeID))
+	// Budget for idle DirectStorage buffers across workers. Active requests can finish in full.
+	if h.RAM > 0 && h.RAM <= 17 {
+		set("DSTORAGE_BUFFER_BUDGET", "64")
+	}
 	gpuKey := "default"
 	if h.GPU != nil {
 		g := h.GPU
@@ -115,11 +119,20 @@ func runtimeEnv(s Settings, h Hardware, root, data, logfile string) ([]string, P
 		if g.Vendor == 0x10de {
 			set("HOST_WAVE", "32")
 		}
+		if g.Vendor == 0x1002 {
+			set("MOVIE_FRESH_PLANES", "1")
+			set("SKIP_BINK", "0")
+			set("LEVELS_ON_DEMAND", "auto")
+		}
 		if g.Vendor == 0x1002 && h.RAM > 0 && h.RAM <= 17 && g.VRAM > 0 && g.VRAM <= 8500 {
 			// Idle upload buffers are kept per pool; in-flight buffers stay alive.
 			set("UPLOAD_POOL_MB", "64")
 			set("EXACT_POOL_MB", "48")
-			set("TRANSLATE_JOBS", "1")
+			workers := 1
+			if h.Threads >= 8 && h.Available >= 7 && h.CommitFree >= 12 {
+				workers = 2
+			}
+			set("TRANSLATE_JOBS", strconv.Itoa(workers))
 		}
 		if g.VRAM <= 8500 || p.Quality == "low" {
 			set("TEX_PARK_MAX_MB", "3072")

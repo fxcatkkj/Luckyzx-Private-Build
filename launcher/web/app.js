@@ -4,10 +4,19 @@ const $ = (selector) => document.querySelector(selector);
 const all = (selector) => [...document.querySelectorAll(selector)];
 const pages = {library: 'Biblioteca', setup: 'Instalação', health: 'Diagnóstico', activity: 'Atividade', preferences: 'Preferências'};
 const fragment = new URLSearchParams(location.hash.slice(1));
-const token = fragment.get('session') || sessionStorage.getItem('luckyzx-session') || '';
-if (fragment.has('session')) {
-  sessionStorage.setItem('luckyzx-session', token);
+let token = sessionStorage.getItem('luckyzx-session') || '';
+async function openPanel() {
+  if (!fragment.has('open')) return;
+  const ticket = fragment.get('open');
+  fragment.delete('open');
   history.replaceState(null, '', location.pathname);
+  const response = await fetch('/api/open-panel', {
+    method: 'POST', headers: {'X-Panel-Ticket': ticket}, credentials: 'omit',
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error('Abra o Luckyzx Launcher.exe novamente.');
+  token = (await response.json()).token;
+  sessionStorage.setItem('luckyzx-session', token);
 }
 let state, activePage, step = 0, dirty = false, pending = false, stopped = false;
 let theme = 'iris', toastTimer, checksStamp = '', stepStamp = '';
@@ -544,4 +553,7 @@ document.addEventListener('visibilitychange', () => {
   else poll();
   schedulePoll();
 });
-window.addEventListener("DOMContentLoaded", () => { poll(); schedulePoll(); }, {once:true});
+window.addEventListener("DOMContentLoaded", async () => {
+  try { await openPanel(); await poll(); schedulePoll(); }
+  catch { text('#boot-text', 'Abra o Luckyzx Launcher.exe novamente.'); }
+}, {once:true});

@@ -1807,7 +1807,15 @@ pub(crate) fn upload_from(list: &HostList, resource: This, first: u32) {
         let bytes = pitch * staging.rows[0] as usize;
         // Its memory is what it was when a list last recorded its upload:
         // the host copy already holds these bytes.
-        if plane_same() && staging.uploaded.load(Relaxed) && staging.plane_unchanged() {
+        // The decoder can rotate to new bytes between list recording and submission.
+        // While a movie is playing, the AMD profile samples at submission through
+        // the list-owned upload. Forget the pre-movie hash for the first later use.
+        static FRESH: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let fresh = *FRESH.get_or_init(|| crate::switch::on("DARNER_MOVIE_FRESH_PLANES"))
+            && crate::streamline::bink_open();
+        if fresh {
+            staging.last.lock().unwrap_or_else(|e| e.into_inner()).plane = None;
+        } else if plane_same() && staging.uploaded.load(Relaxed) && staging.plane_unchanged() {
             let n = PLANES[1].fetch_add(1, Relaxed) + 1;
             PLANES[2].fetch_add(bytes as u64, Relaxed);
             if n == 1 || n.is_multiple_of(20_000) {
